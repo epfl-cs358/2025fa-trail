@@ -13,7 +13,7 @@ AccelStepper Lifting(LargeMotorInterfaceType, 13, 15, 14, 16);
 
 enum States {
   Start,
-  Calibration
+  Calibration,
   Idle,
   Searching_f1,
   Searching_b1,
@@ -25,11 +25,19 @@ enum States {
   Maintenance
 };
 
+enum Claw_states{
+  Open,
+  Close
+};
+
 const int stepPin = 1;
 const int dirPin = 2;
 const int switch1Pin = 3;
 const int switch2Pin = 4;
 const int switch3Pin = 5;
+
+const int angle_open_claw = 90;
+const int angle_closed_claw = 0;
 
 int switch1State = 0;
 int switch2State = 0;
@@ -57,8 +65,20 @@ void setup() {
 
 }
 
-void close_open_claw(int desiredState){
-
+void close_open_claw(Claw_states desiredState){
+  if(desiredState == Open){
+    myservo.write(map(angle_open_claw, 0 , 270, 0, 180));
+    //delay(1000); //optional
+    Serial.println("Claw open !");
+  }
+  else if(desiredState == Close){
+    myservo.write(map(angle_closed_claw, 0, 270, 0, 180));
+    //delay(1000); //optional
+    Serial.println("Claw closed !");
+  }
+  else{
+    Serial.println("Error not a state");
+  }
 }
 
 void move_along_rail(float cm, int way){
