@@ -1,3 +1,9 @@
+---
+title: Sliding Mechanism
+layout: home
+---
+
+
 # How to Assemble the Sliding Mechanism
 
 ## 1. Materials
