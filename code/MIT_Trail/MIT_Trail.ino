@@ -1,12 +1,22 @@
 #include <Servo.h>
-#include <AccelStepper.h>
-#define SmallMotorInterfaceType 4
 
+#include <AccelStepper.h>
+define SmallMotorInterfaceType 4
+
+
+const int stepsPerRevolution = 2048;
+//Steps per revolution, this moves 3 cm irl
+
+-----Actuators-----
 Servo clawServo;
+const int servoPin = 3;
 
 AccelStepper Rail(SmallMotorInterfaceType, 8, 10, 9, 11);
 AccelStepper Sliding(SmallMotorInterfaceType, 2, 4, 3, 5);
 AccelStepper Lifting(AccelStepper::DRIVER, 12, 13);
+
+
+
 
 enum States {
   Start,
@@ -14,7 +24,7 @@ enum States {
   Idle,
   Searching_f1,
   Searching_b1,
-  Grab, 
+  Grab,
   Searching_f2,
   Searching_b2,
   Drop,
@@ -37,40 +47,43 @@ enum Elevation_state_up{
   ToTheTop
 };
 
-const int switch1Pin = 3;
-const int switch2Pin = 4;
-const int switch3Pin = 5;
+
+const int stepPinLift = 1;
+const int dirPinLift = 2;
+const int switchClawPin = 3;
+const int switchLiftPin = 4;
+const int switchSlidePin = 5;
+
 
 const int angle_open_claw = 90;
 const int angle_closed_claw = 0;
 
-const int RailSpeed = 600;
-const int SlidingSpeed = 600;
-const int LiftingSpeed = 600;
+const int RailSpeed = 15;
+const int SlidingSpeed = 15;
 
-int switch1State = 0;
-int switch2State = 0;
-int switch3State = 0;
+int switchClawState = 0;
+int switchRailState = 0;
+int switchSlideState = 0;
 States state = Start;
 
 int nb_containers = 0;
 
-int pos_x = 0;
-int pos_y = 0;
+int pos_x = 0;//?
+int pos_y = 0;///?
 
 bool emergencyStop;
 
 void setup() {
   Serial.begin(9600);
+  delay(1000);
   Serial.println("Trail is starting");
   emergencyStop = false;
-  // put your setup code here, to run once:
-  pinMode(switch1Pin, INPUT);
-  pinMode(switch2Pin, INPUT);
-  pinMode(switch3Pin, INPUT);
 
-  Rail.setMaxSpeed(RailSpeed);
-  Rail.setAcceleration(200);
+  //pins switches
+  pinMode(switchClawPin, INPUT); //TODO set up pull down resistors
+  pinMode(switchSlidePin, INPUT);
+  pinMode(switchRailPin, INPUT);
+
 
   clawServo.attach(servoPin);
   clawServo.write(angle_open_claw);
@@ -78,10 +91,18 @@ void setup() {
   Sliding.setMaxSpeed(SlidingSpeed);
   Sliding.setAcceleration(200);
 
-  Lifting.setMaxSpeed(LiftingSpeed);
-  Lifting.setAcceleration(200);
 
 
+
+  //pins steppers //TODO check if we need more for setup
+  pinMode(stepPinLift, OUTPUT);
+  pinMode(dirPinLift, OUTPUT);
+  pinMode(enablePinLift, OUTPUT);
+
+
+  //Stepper's speeds
+  Rail.setSpeed(RailSpeed);
+  Sliding.setSpeed(SlidingSpeed);
 }
 
 void check_serial_for_alert() {
@@ -138,19 +159,20 @@ void sliding_mecanism_movement(int decalage_x){
     }
   }
 
+
 void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upState){ // To think about : Put position (enum) to elevate always to the same position and be able to move the claw properly
   if (direction == Down) {
-    Lifting.setSpeed(LiftingSpeed);
-    switch1State = digitalRead(switch1Pin);
+    // Lifting.setSpeed(LiftingSpeed);
+    switch1State = digitalRead(switchClawtPin);
     while (switch1State == LOW) {
-      switch1State = digitalRead(switch1Pin);
+      switch1State = digitalRead(switchClawPin);
       Lifting.runSpeed();
       check_serial_for_alert();
         if(emergencyStop == true){
           return;
         }
     }
-    Lifting.stop();
+    //Lifting.stop(); //TODO not sure we need this line
     Serial.println("Claw down !");
   }
   if (direction == Up) {
@@ -199,34 +221,34 @@ void loop() {
       }
       state = Calibration;
       break;
-    
+
     case Calibration:
       break;
-    
+
     case Idle:
       break;
-    
+
     case Searching_f1:
       break;
-    
+
     case Searching_b1:
       break;
-    
+
     case Grab:
       break;
-    
+
     case Searching_f2:
       break;
 
     case Searching_b2:
       break;
-    
+
     case Drop:
       break;
-    
+
     case Put_Back:
       break;
-    
+
     case Maintenance:
       break;
   }
