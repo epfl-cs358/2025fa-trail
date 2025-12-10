@@ -32,37 +32,46 @@ While the wheels and tires print relatively quickly, the carts will take more th
 ## 3. Drilling
 All of these holes are designed to be 3mm wide. However, due to printing, the holes may be slightly smaller. It is advised to drill these holes to ensure the 3mm metal rods fit perfectly.
 
-<img width="425" height="300" alt="Holes for rods" src="https://github.com/user-attachments/assets/7ad7673f-b8cb-48a7-955a-26b9e66a4586" />
+<img  width="854" height="480" alt="Holes for rods" src="/assets/sliding/Holes for rods.png" />
 
 _These holes could also be slightly enlarged to accommodate M4 inserts. But it is totally optional, and our build does not do it._
 
-<img width="380" height="285" alt="Optional M4 insert holes" src="https://github.com/user-attachments/assets/9a186f19-ea0a-4f08-a639-7ae643264a5e" />
+<img  width="854" height="480" alt="Optional M4 insert holes" src="/assets/sliding/Optional M4 insert holes.png" />
 
 ## 4. Assembly
-#### Wheel Assembly
+### Wheel Assembly
 If printed correctly, the **6 bearing wheels** and **2 motor wheels** should fit perfectly inside the tires as shown below:
 
-[Wheel and tire assembly](https://github.com/user-attachments/assets/671e9d8d-ddff-44fd-86d7-7cd766f1ed69)
+<video width="854" height="480" controls>
+  <source src="/assets/sliding/Wheel%20and%20tire%20assembly.mp4" type="video/mp4">
+</video>
 
 _We recommend using glue to secure the wheels inside the tires._
 
 You can also attach the motor wheel to the stepper motor:
-
-[Motor wheel assembly](https://github.com/user-attachments/assets/3ad2a435-549d-4a01-89d5-daa51da167f9)
+<video width="854" height="480" controls>
+  <source src="/assets/sliding/Motor wheel assembly.mp4" type="video/mp4">
+</video>
 
 Once assembled, the wheels can be mounted on the cart as shown:
 
-[Rod installation 1](https://github.com/user-attachments/assets/87dfae4c-0881-431f-89c3-7b6400822efb)
+<video width="854" height="480" controls>
+  <source src="/assets/sliding/Rod installation 1.mp4" type="video/mp4">
+</video>
 
-[Rod installation 2](https://github.com/user-attachments/assets/39c91e15-25f3-4021-8ee6-a4bbbe812dd4)
+<video width="854" height="480" controls>
+  <source src="/assets/sliding/Rod installation 2.mp4" type="video/mp4">
+</video>
 
 _The part of the rod that is sticking out can be cut down, as we did in our build._
 
 No glue is needed for the rods to stick, as the rod barely fits inside the hole (You will have to apply significant pressure to insert the rods).
 
-#### Motor Assembly
+### Motor Assembly
 Using the M3 screws, M3 nuts, and Stepper motors, attach the stepper to the cart:
 
-[Motor mounted on cart](https://github.com/user-attachments/assets/fd7af332-4842-4e07-91f4-8fcf53e1ab75)
+<video width="854" height="480" controls>
+  <source src="/assets/sliding/Motor mounted on cart.mp4" type="video/mp4">
+</video>
 
 Finally, use the remaining 4-6 M4 screws to attach the carts to the lifting platform. You will notice that only one side fits properly, **this is intentional**.
