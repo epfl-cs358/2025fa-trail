@@ -3,22 +3,7 @@ import numpy as np
 import requests
 import time
 from pupil_apriltags import Detector
-
-# Initialize AprilTag detector
-detector = Detector(
-    families="tag25h9",
-    nthreads=2,
-    quad_decimate=0.3,
-    quad_sigma=0.8,
-    refine_edges=True,
-    decode_sharpening=0.25,
-    debug=0
-)
-
-URL = "http://10.110.133.87"
-cap = cv2.VideoCapture(URL + ":81/stream")
-width = cap.get(cv2.CAP_PROP_FRAME_WIDTH)
-height = cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+import socket
 
 def getSide(pos):
     '''
@@ -41,9 +26,33 @@ def getYDeltaFromCenter(pos):
     Returns the distance from the center to the tag (signed)
     
     :param pos: Position of the center of the tag {x, y}
+    :return deltaY: the delta of pixels (as an int)
     '''
     delta = pos[1] - (height / 2)
-    return delta
+    return int(delta)
+
+# Initialize AprilTag detector
+detector = Detector(
+    families="tag25h9",
+    nthreads=2,
+    quad_decimate=0.3,
+    quad_sigma=0.8,
+    refine_edges=True,
+    decode_sharpening=0.25,
+    debug=0
+)
+
+# A bunch of constants
+IP = '172.21.71.73'
+serverPort = 50
+URL = "http://" + IP
+cap = cv2.VideoCapture(URL + ":81/stream")
+width = cap.get(cv2.CAP_PROP_FRAME_WIDTH)
+height = cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+id_discovered = []
+waitingForNewFrames = False
+framesWaited = 0
+terminalIsStopping = False # Set to True if a Stop-Signal is sent to the terminal but isn't stopped
 
 # Check if camera opened successfully
 if not cap.isOpened():
@@ -61,6 +70,10 @@ while True:
         break
     
     frame_count += 1
+
+    # For when we are waiting for new frames
+    if waitingForNewFrames:
+        framesWaited += 1
     
     # Print frame info occasionally
     if frame_count % 30 == 0:
@@ -86,14 +99,41 @@ while True:
         center = detection.center
         corners = detection.corners
 
-        side = getSide(detection.center)
-        deltaY = getYDeltaFromCenter(detection.center)
+        if (tag_id not in id_discovered) or waitingForNewFrames:
+            
+            # Add newly discovered id
+            if tag_id not in id_discovered:
+                id_discovered.append(tag_id)
+                waitingForNewFrames = True
+                if not terminalIsStopping:
+                    terminalIsStopping = True
+                    print("stop the terminal!!")
+                    # SEND STOP COMMAND
+            
+            if framesWaited == 60: # We waited enough
+                # We waited enough, set back to default values
+                waitingForNewFrames = False
+                framesWaited = 0
+                terminalIsStopping = False
 
-        print(f"Tag ID: {tag_id}")
-        print(f"Center: ({center[0]:.2f}, {center[1]:.2f})")
-        print(f"Side: {side}, Delta Y to center: {deltaY}")
-        #print(f"Corners: {corners}")
-        print("-" * 30)
+                time.sleep(2)   # I'm fairly convinced that the ESP32-CAM doesn't like
+                                # receiving too much data too quickly, so here is a small sleep
+
+                # Compute values to send
+                side = getSide(detection.center)
+                deltaY = getYDeltaFromCenter(detection.center)
+                stringToSend = f"{tag_id} {side} {deltaY}"
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as theSocket:
+                    theSocket.connect((IP, serverPort))
+                    theSocket.sendall((stringToSend).encode())
+                    print(f"Data sent: {stringToSend}")
+
+            # Print in the terminal the newly found ID
+            #print(f"Tag ID: {tag_id}")
+            #print(f"Center: ({center[0]:.2f}, {center[1]:.2f})")
+            #print(f"Side: {side}, Delta Y to center: {deltaY}")
+            #print(f"Corners: {corners}")
+            #print("-" * 30)
         
         # Draw on frame
         int_corners = np.array(corners, dtype=np.int32)
