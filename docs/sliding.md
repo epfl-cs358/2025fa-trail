@@ -32,35 +32,35 @@ While the wheels and tires print relatively quickly, the carts will take more th
 ## 3. Drilling
 All of these holes are designed to be 3mm wide. However, due to printing, the holes may be slightly smaller. It is advised to drill these holes to ensure the 3mm metal rods fit perfectly.
 
-<img  width="854" height="480" alt="Holes for rods" src="/assets/sliding/Holes for rods.png" />
+<img  width="854" height="480" alt="Holes for rods" src="/2025fa-trail/assets/sliding/Holes for rods.png" />
 
 _These holes could also be slightly enlarged to accommodate M4 inserts. But it is totally optional, and our build does not do it._
 
-<img  width="854" height="480" alt="Optional M4 insert holes" src="/assets/sliding/Optional M4 insert holes.png" />
+<img  width="854" height="480" alt="Optional M4 insert holes" src="/2025fa-trail/assets/sliding/Optional M4 insert holes.png" />
 
 ## 4. Assembly
 ### Wheel Assembly
 If printed correctly, the **6 bearing wheels** and **2 motor wheels** should fit perfectly inside the tires as shown below:
 
 <video width="854" height="480" controls>
-  <source src="/assets/sliding/Wheel%20and%20tire%20assembly.mp4" type="video/mp4">
+  <source src="/2025fa-trail/assets/sliding/Wheel%20and%20tire%20assembly.mp4" type="video/mp4">
 </video>
 
 _We recommend using glue to secure the wheels inside the tires._
 
 You can also attach the motor wheel to the stepper motor:
 <video width="854" height="480" controls>
-  <source src="/assets/sliding/Motor wheel assembly.mp4" type="video/mp4">
+  <source src="/2025fa-trail/assets/sliding/Motor wheel assembly.mp4" type="video/mp4">
 </video>
 
 Once assembled, the wheels can be mounted on the cart as shown:
 
 <video width="854" height="480" controls>
-  <source src="/assets/sliding/Rod installation 1.mp4" type="video/mp4">
+  <source src="/2025fa-trail/assets/sliding/Rod installation 1.mp4" type="video/mp4">
 </video>
 
 <video width="854" height="480" controls>
-  <source src="/assets/sliding/Rod installation 2.mp4" type="video/mp4">
+  <source src="/2025fa-trail/assets/sliding/Rod installation 2.mp4" type="video/mp4">
 </video>
 
 _The part of the rod that is sticking out can be cut down, as we did in our build._
@@ -71,7 +71,8 @@ No glue is needed for the rods to stick, as the rod barely fits inside the hole 
 Using the M3 screws, M3 nuts, and Stepper motors, attach the stepper to the cart:
 
 <video width="854" height="480" controls>
-  <source src="/assets/sliding/Motor mounted on cart.mp4" type="video/mp4">
+/assets/sliding/Motor%20mounted%20on%20cart.mp4
+  <source src="/2025fa-trail/assets/sliding/Motor mounted on cart.mp4" type="video/mp4">
 </video>
 
 Finally, use the remaining 4-6 M4 screws to attach the carts to the lifting platform. You will notice that only one side fits properly, **this is intentional**.
