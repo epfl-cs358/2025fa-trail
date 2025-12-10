@@ -59,7 +59,13 @@ const int angle_open_claw = 90;
 const int angle_closed_claw = 0;
 
 const int RailSpeed = 15;
+const int MaxRailSpeed = 15;
 const int SlidingSpeed = 15;
+const int MaxSlidingSpeed = 15;
+
+const int SlideMaxSteps = 1000; //TODO CHANGE MESURE THE ACTUAL NUMBER OF MAXSTEP IRL
+const int SlideSwitchSideStep = 350; //TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM SWITCH SIDE
+const int SlideSwitchSideStep = 750;//TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM NON SWITCH SIDE
 
 int switchClawState = 0;
 int switchRailState = 0;
@@ -88,7 +94,7 @@ void setup() {
   clawServo.attach(servoPin);
   clawServo.write(angle_open_claw);
 
-  Sliding.setMaxSpeed(SlidingSpeed);
+  Sliding.setMaxSpeed(MaxSlidingSpeed);
   Sliding.setAcceleration(200);
 
 
@@ -105,6 +111,8 @@ void setup() {
   Sliding.setSpeed(SlidingSpeed);
 }
 
+
+
 void check_serial_for_alert() {
   while (Serial.available() > 0) {
     char c = Serial.read();
@@ -113,8 +121,6 @@ void check_serial_for_alert() {
     }
   }
 }
-
-
 void interrupt_problem() {
   emergencyStop = true;
 
@@ -147,7 +153,6 @@ void close_open_claw(Claw_states desiredState){
     Serial.println("Error not a state");
   }
 }
-
 void sliding_mecanism_movement(int decalage_x){
     Sliding.moveTo(pos_x + decalage_x);
     while (Sliding.distanceToGo() != 0) {
@@ -158,8 +163,6 @@ void sliding_mecanism_movement(int decalage_x){
       }
     }
   }
-
-
 void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upState){ // To think about : Put position (enum) to elevate always to the same position and be able to move the claw properly
   if (direction == Down) {
     // Lifting.setSpeed(LiftingSpeed);
@@ -199,7 +202,6 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
     }
   }
 }
-
 void structure_movement(int decalage_y){
   Rail.moveTo(pos_y + decalage_y);
   while (Rail.distanceToGo() != 0) {
@@ -209,6 +211,34 @@ void structure_movement(int decalage_y){
       return;
     }
   }
+}
+
+
+
+
+void do_calibration(){
+  Sliding.setAcceleration(0);
+  Sliding.setSpeed(-SlidingSpeed);// choose direction
+
+  while (digitalRead(switch3Pin) == LOW) {
+    Sliding.runSpeed();
+    check_serial_for_alert();
+    if (emergencyStop) return;
+  }
+  Sliding.stop();
+  Sliding.setCurrentPosition(0);
+  pos_x = 0;
+
+
+  Lifting.setSpeed(+LiftingSpeed); // choose direction
+  while (digitalRead(switch1Pin) == LOW) {  // to change if needed
+    Lifting.runSpeed();
+    check_serial_for_alert();
+    if (emergencyStop) return;
+  }
+  Lifting.stop();
+  Lifting.setCurrentPosition(0);
+
 }
 
 void loop() {
@@ -223,30 +253,57 @@ void loop() {
       break;
 
     case Calibration:
+       do_calibration();
+       state = Idle;
       break;
 
     case Idle:
+
+      state = Searching_f1;
       break;
 
     case Searching_f1:
+      if (targetmissing){
+        state = Searching_b1;
+      } else {
+        state = Grab;
+      }
       break;
 
     case Searching_b1:
+      if (targetmissing){
+        state = Idle;
+      } else {
+        state = Grab;
+      }
       break;
 
     case Grab:
+      state = Searching_f2;
       break;
 
     case Searching_f2:
+      if (targetmissing){
+          state = Searching_b2;
+        } else {
+          state = Drop;
+        }
       break;
 
     case Searching_b2:
+      if (targetmissing){
+        state = Put_Back;
+      } else {
+        state = Grab;
+      }
       break;
 
     case Drop:
+      state = Idle;
       break;
 
     case Put_Back:
+      state = Searching_f2;
       break;
 
     case Maintenance:
