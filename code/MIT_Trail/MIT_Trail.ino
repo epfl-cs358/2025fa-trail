@@ -1,10 +1,8 @@
-#include <Stepper.h>
 #include <Servo.h>
 #include <AccelStepper.h>
-#include <MultiStepper.h>
 #define SmallMotorInterfaceType 4
 
-Servo myservo;
+Servo clawServo;
 
 AccelStepper Rail(SmallMotorInterfaceType, 8, 10, 9, 11);
 AccelStepper Sliding(SmallMotorInterfaceType, 2, 4, 3, 5);
@@ -83,12 +81,12 @@ void setup() {
 
 void close_open_claw(Claw_states desiredState){
   if(desiredState == Open){
-    myservo.write(map(angle_open_claw, 0 , 270, 0, 180));
+    clawServo.write(map(angle_open_claw, 0 , 270, 0, 180));
     //delay(1000); //optional
     Serial.println("Claw open !");
   }
   else if(desiredState == Close){
-    myservo.write(map(angle_closed_claw, 0, 270, 0, 180));
+    clawServo.write(map(angle_closed_claw, 0, 270, 0, 180));
     //delay(1000); //optional
     Serial.println("Claw closed !");
   }
@@ -122,7 +120,7 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
       if (Lifting.distanceToGo() != 0) {
         Lifting.run();
       }
-      Serial.println("Claw ready to be moved !");
+      Serial.println("Claw reqady to be moved !");
     }
     else if (upState == ToTheTop) {
       switch2State = digitalRead(switch2Pin);
