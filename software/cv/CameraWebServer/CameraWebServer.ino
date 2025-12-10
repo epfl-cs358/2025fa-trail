@@ -1,5 +1,6 @@
 #include "esp_camera.h"
 #include <WiFi.h>
+#include "secrets.h"
 
 // ===========================
 // Select camera model in board_config.h
@@ -7,13 +8,18 @@
 #include "board_config.h"
 
 // ===========================
-// Enter your WiFi credentials
+// Enter your WiFi credentials - Credentials are in secrets.h, which is not on the repo
 // ===========================
-const char *ssid = "societe";
-const char *password = "Saucisse9";
+//const char *ssid = "societe"; 
+//const char *password = "Saucisse9";
 
 void startCameraServer();
 void setupLedFlash();
+
+// Setup the server part that will receive information
+const int serverPort(50); // port 50 sounds nice
+WiFiServer theServer(serverPort);
+
 
 void setup() {
   Serial.begin(115200);
@@ -122,9 +128,28 @@ void setup() {
   Serial.print("Camera Ready! Use 'http://");
   Serial.print(WiFi.localIP());
   Serial.println("' to connect");
+
+  String macAddress = WiFi.macAddress();
+  Serial.print("MAC Address: ");
+  Serial.println(macAddress);
+
+  // Server thing
+  theServer.begin();
 }
 
 void loop() {
-  // Do nothing. Everything is done in another task by the web server
-  delay(10000);
+  // The camera part is done by another part of the code. Here, it's only the response from the computer
+  delay(1000);
+
+  WiFiClient theClient = theServer.available();
+
+  if(theClient) {
+    while(theClient.connected()) {
+      if(theClient.available()) {
+        String receivedData = theClient.readString();
+        Serial.println(receivedData); // Let's see if we get any data
+      }
+    }
+  }
+  
 }
