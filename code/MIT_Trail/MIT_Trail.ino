@@ -37,8 +37,6 @@ enum Elevation_state_up{
   ToTheTop
 };
 
-const int stepPin = 1;
-const int dirPin = 2;
 const int switch1Pin = 3;
 const int switch2Pin = 4;
 const int switch3Pin = 5;
@@ -60,9 +58,12 @@ int nb_containers = 0;
 int pos_x = 0;
 int pos_y = 0;
 
+bool emergencyStop;
+
 void setup() {
   Serial.begin(9600);
   Serial.println("Trail is starting");
+  emergencyStop = false;
   // put your setup code here, to run once:
   pinMode(switch1Pin, INPUT);
   pinMode(switch2Pin, INPUT);
@@ -71,23 +72,54 @@ void setup() {
   Rail.setMaxSpeed(RailSpeed);
   Rail.setAcceleration(200);
 
+  clawServo.attach(servoPin);
+  clawServo.write(angle_open_claw);
+
   Sliding.setMaxSpeed(SlidingSpeed);
   Sliding.setAcceleration(200);
 
   Lifting.setMaxSpeed(LiftingSpeed);
   Lifting.setAcceleration(200);
 
+
 }
 
+void check_serial_for_alert() {
+  while (Serial.available() > 0) {
+    char c = Serial.read();
+    if (c == '!') {
+      interrupt_problem();
+    }
+  }
+}
+
+
+void interrupt_problem() {
+  emergencyStop = true;
+
+  Rail.stop;
+  Sliding.stop;
+  Lifting.stop;
+
+  Rail.disableOutputs();
+  Sliding.disableOutputs();
+  Lifting.disableOutputs();
+
+  Serial.println("STOP");
+}
+
+
 void close_open_claw(Claw_states desiredState){
+  check_serial_for_alert();
+  if(emergencyStop == true){
+    return;
+  }
   if(desiredState == Open){
     clawServo.write(map(angle_open_claw, 0 , 270, 0, 180));
-    //delay(1000); //optional
     Serial.println("Claw open !");
   }
   else if(desiredState == Close){
     clawServo.write(map(angle_closed_claw, 0, 270, 0, 180));
-    //delay(1000); //optional
     Serial.println("Claw closed !");
   }
   else{
@@ -96,11 +128,15 @@ void close_open_claw(Claw_states desiredState){
 }
 
 void sliding_mecanism_movement(int decalage_x){
-  Sliding.moveTo(pos_x + decalage_x);
-  if (Sliding.distanceToGo() != 0) {
-    Sliding.run();
+    Sliding.moveTo(pos_x + decalage_x);
+    while (Sliding.distanceToGo() != 0) {
+      Sliding.run();
+      check_serial_for_alert();
+      if (emergencyStop == true){
+          return;
+      }
+    }
   }
-}
 
 void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upState){ // To think about : Put position (enum) to elevate always to the same position and be able to move the claw properly
   if (direction == Down) {
@@ -109,6 +145,10 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
     while (switch1State == LOW) {
       switch1State = digitalRead(switch1Pin);
       Lifting.runSpeed();
+      check_serial_for_alert();
+        if(emergencyStop == true){
+          return;
+        }
     }
     Lifting.stop();
     Serial.println("Claw down !");
@@ -127,6 +167,10 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
       while(switch2State == LOW){
         switch2State = digitalRead(switch2Pin);
         Lifting.runSpeed();
+        check_serial_for_alert();
+        if(emergencyStop == true){
+          return;
+        }
       }
       Lifting.stop();
       Serial.println("Claw stopped at max height");
@@ -136,8 +180,12 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
 
 void structure_movement(int decalage_y){
   Rail.moveTo(pos_y + decalage_y);
-  if (Rail.distanceToGo() != 0) {
+  while (Rail.distanceToGo() != 0) {
     Rail.run();
+    check_serial_for_alert();
+    if(emergencyStop == true){
+      return;
+    }
   }
 }
 
