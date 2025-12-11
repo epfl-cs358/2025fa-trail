@@ -1,5 +1,5 @@
 #include <Servo.h>
-
+#include <Arduino.h>
 #include <AccelStepper.h>
 define SmallMotorInterfaceType 4
 
@@ -77,7 +77,23 @@ int nb_containers = 0;
 int pos_x = 0;//?
 int pos_y = 0;///?
 
+// To stop if theres a problem with the motors
 bool emergencyStop;
+
+// To store all info on different tags we get
+struct TagInfo {
+  int id;
+  int side;
+  int deltaY;
+};
+
+TagInfo tagsList[32];
+int tagCount = 0;   // number of tags received so far
+
+// Two different state of side, whether its on the side of the switch or not
+const int SwitchSide = 0;
+const int NonSwitchSide = 1;
+
 
 void setup() {
   Serial.begin(9600);
@@ -218,9 +234,9 @@ void structure_movement(int decalage_y){
 
 void do_calibration(){
   Sliding.setAcceleration(0);
-  Sliding.setSpeed(-SlidingSpeed);// choose direction
+  Sliding.setSpeed(-SlidingSpeed);// choose direction +/-
 
-  while (digitalRead(switch3Pin) == LOW) {
+  while (digitalRead(switch3Pin) == LOW) { // change to match right pin
     Sliding.runSpeed();
     check_serial_for_alert();
     if (emergencyStop) return;
@@ -230,8 +246,8 @@ void do_calibration(){
   pos_x = 0;
 
 
-  Lifting.setSpeed(+LiftingSpeed); // choose direction
-  while (digitalRead(switch1Pin) == LOW) {  // to change if needed
+  Lifting.setSpeed(+LiftingSpeed); // choose direction +/-
+  while (digitalRead(switch1Pin) == LOW) {  // change to match right pin
     Lifting.runSpeed();
     check_serial_for_alert();
     if (emergencyStop) return;
@@ -239,6 +255,39 @@ void do_calibration(){
   Lifting.stop();
   Lifting.setCurrentPosition(0);
 
+  calibration_cam_instruction();
+
+
+
+}
+void calibration_cam_instruction(){
+  Serial.println("ready");
+  tagCount = 0;
+
+  while (true){
+    while (!Serial.available()) {
+      delay(5);
+    }
+    String line = Serial.readStringUntil("\n");
+    line.trim;
+
+    if (line.equalsIgnoreCase("continue")) {
+      Serial.println("Continue received, exiting loop.");
+      break; //leave loop if continue is sent from espcam
+    }
+
+    int id, side, dy;
+    int parsed = sscanf(line.c_str(), "%d %d %d", &id, &side, &dy);
+
+    if (parsed == 3){
+      tagsList[tagCount].id = id;
+      tagsList[tagCount].side = side;
+      tagsList[tagCount].deltaY = dy;
+      tagCount++;
+    }
+  }
+  Serial.print("Total tags collected: ");
+  Serial.println(tagCount);
 }
 
 void loop() {
