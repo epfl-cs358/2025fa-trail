@@ -1,15 +1,15 @@
 #include <Servo.h>
 #include <Arduino.h>
 #include <AccelStepper.h>
-define SmallMotorInterfaceType 4
+#define SmallMotorInterfaceType 4
 
 
 const int stepsPerRevolution = 2048;
 //Steps per revolution, this moves 3 cm irl
 
------Actuators-----
+//-----Actuators-----
 Servo clawServo;
-const int servoPin = 3;
+const int servoPin = 6;
 
 AccelStepper Rail(SmallMotorInterfaceType, 8, 10, 9, 11);
 AccelStepper Sliding(SmallMotorInterfaceType, 2, 4, 3, 5);
@@ -48,12 +48,17 @@ enum Elevation_state_up{
 };
 
 
-const int stepPinLift = 1;
-const int dirPinLift = 2;
-const int switchClawPin = 3;
-const int switchLiftPin = 4;
-const int switchSlidePin = 5;
+/* const int stepPinLift = 1;
+const int dirPinLift = 2; */
 
+const int switchClawPin = 12;
+const int switchLiftPin = 13;
+const int switchSlidePin = 14;
+
+int switchClawState = 0;
+int switchLiftState = 0;
+int switchSlideState = 0;
+States state = Start;
 
 const int angle_open_claw = 90;
 const int angle_closed_claw = 0;
@@ -62,15 +67,14 @@ const int RailSpeed = 15;
 const int MaxRailSpeed = 15;
 const int SlidingSpeed = 15;
 const int MaxSlidingSpeed = 15;
+const int LiftingSpeed = 15;
+const int MaxLiftingSpeed = 15;
 
 const int SlideMaxSteps = 1000; //TODO CHANGE MESURE THE ACTUAL NUMBER OF MAXSTEP IRL
 const int SlideSwitchSideStep = 350; //TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM SWITCH SIDE
-const int SlideSwitchSideStep = 750;//TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM NON SWITCH SIDE
+const int SlideNonSwitchSideStep = 750;//TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM NON SWITCH SIDE
 
-int switchClawState = 0;
-int switchRailState = 0;
-int switchSlideState = 0;
-States state = Start;
+
 
 int nb_containers = 0;
 
@@ -94,6 +98,25 @@ int tagCount = 0;   // number of tags received so far
 const int SwitchSide = 0;
 const int NonSwitchSide = 1;
 
+//Container and Cart id
+const int YellowContainer = 0;
+const int GreyContainer = 1;
+const int Cart1 = 2;
+const int Cart2 = 3;
+
+//Idle commands 
+
+
+struct IdleCommand {
+  int idContainer; // container name
+  int idcargoPosition;
+  int idcargoDestination;
+};
+IdleCommand command = {0,0,0};
+
+
+bool targetmissing;
+
 
 void setup() {
   Serial.begin(9600);
@@ -104,7 +127,7 @@ void setup() {
   //pins switches
   pinMode(switchClawPin, INPUT); //TODO set up pull down resistors
   pinMode(switchSlidePin, INPUT);
-  pinMode(switchRailPin, INPUT);
+  pinMode(switchLiftPin, INPUT);
 
 
   clawServo.attach(servoPin);
@@ -116,11 +139,11 @@ void setup() {
 
 
 
-  //pins steppers //TODO check if we need more for setup
+/*   //pins steppers //TODO check if we need more for setup
   pinMode(stepPinLift, OUTPUT);
   pinMode(dirPinLift, OUTPUT);
   pinMode(enablePinLift, OUTPUT);
-
+ */
 
   //Stepper's speeds
   Rail.setSpeed(RailSpeed);
@@ -128,6 +151,7 @@ void setup() {
 }
 
 
+// ================== EMERGENCY ==================
 
 void check_serial_for_alert() {
   while (Serial.available() > 0) {
@@ -140,9 +164,9 @@ void check_serial_for_alert() {
 void interrupt_problem() {
   emergencyStop = true;
 
-  Rail.stop;
-  Sliding.stop;
-  Lifting.stop;
+  Rail.stop();
+  Sliding.stop();
+  Lifting.stop();
 
   Rail.disableOutputs();
   Sliding.disableOutputs();
@@ -150,6 +174,9 @@ void interrupt_problem() {
 
   Serial.println("STOP");
 }
+
+
+// ================== MOVEMENT ==================
 
 
 void close_open_claw(Claw_states desiredState){
@@ -169,22 +196,13 @@ void close_open_claw(Claw_states desiredState){
     Serial.println("Error not a state");
   }
 }
-void sliding_mecanism_movement(int decalage_x){
-    Sliding.moveTo(pos_x + decalage_x);
-    while (Sliding.distanceToGo() != 0) {
-      Sliding.run();
-      check_serial_for_alert();
-      if (emergencyStop == true){
-          return;
-      }
-    }
-  }
+
 void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upState){ // To think about : Put position (enum) to elevate always to the same position and be able to move the claw properly
   if (direction == Down) {
     // Lifting.setSpeed(LiftingSpeed);
-    switch1State = digitalRead(switchClawtPin);
-    while (switch1State == LOW) {
-      switch1State = digitalRead(switchClawPin);
+    switchClawState  = digitalRead(switchClawPin);
+    while (switchClawState == LOW) {
+      switchClawState = digitalRead(switchClawPin);
       Lifting.runSpeed();
       check_serial_for_alert();
         if(emergencyStop == true){
@@ -204,9 +222,9 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
       Serial.println("Claw reqady to be moved !");
     }
     else if (upState == ToTheTop) {
-      switch2State = digitalRead(switch2Pin);
-      while(switch2State == LOW){
-        switch2State = digitalRead(switch2Pin);
+      switchLiftState = digitalRead(switchLiftPin);
+      while(switchLiftState == LOW){
+        switchLiftState = digitalRead(switchLiftPin);
         Lifting.runSpeed();
         check_serial_for_alert();
         if(emergencyStop == true){
@@ -218,8 +236,22 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
     }
   }
 }
-void structure_movement(int decalage_y){
-  Rail.moveTo(pos_y + decalage_y);
+
+void sliding_mecanism_movement(int delta_x){
+  pos_x += delta_x;
+  Sliding.moveTo(pos_x + delta_x);
+  while (Sliding.distanceToGo() != 0) {
+    Sliding.run();
+    check_serial_for_alert();
+    if (emergencyStop == true){
+        return;
+    }
+  }
+}
+
+void structure_movement(int delta_y){
+  pos_y += delta_y;
+  Rail.moveTo(pos_y + delta_y);
   while (Rail.distanceToGo() != 0) {
     Rail.run();
     check_serial_for_alert();
@@ -231,12 +263,14 @@ void structure_movement(int decalage_y){
 
 
 
+// ================== CALIBRATION ==================
+
 
 void do_calibration(){
   Sliding.setAcceleration(0);
   Sliding.setSpeed(-SlidingSpeed);// choose direction +/-
 
-  while (digitalRead(switch3Pin) == LOW) { // change to match right pin
+  while (digitalRead(switchSlidePin) == LOW) { // change to match right pin
     Sliding.runSpeed();
     check_serial_for_alert();
     if (emergencyStop) return;
@@ -245,13 +279,10 @@ void do_calibration(){
   Sliding.setCurrentPosition(0);
   pos_x = 0;
 
+  Elevation_mecanism_direction direction = Up;
+  Elevation_state_up upState = ToTheTop;
+  lift_claw(direction,upState);
 
-  Lifting.setSpeed(+LiftingSpeed); // choose direction +/-
-  while (digitalRead(switch1Pin) == LOW) {  // change to match right pin
-    Lifting.runSpeed();
-    check_serial_for_alert();
-    if (emergencyStop) return;
-  }
   Lifting.stop();
   Lifting.setCurrentPosition(0);
 
@@ -268,8 +299,8 @@ void calibration_cam_instruction(){
     while (!Serial.available()) {
       delay(5);
     }
-    String line = Serial.readStringUntil("\n");
-    line.trim;
+    String line = Serial.readStringUntil('\n');
+    line.trim();
 
     if (line.equalsIgnoreCase("continue")) {
       Serial.println("Continue received, exiting loop.");
@@ -279,16 +310,74 @@ void calibration_cam_instruction(){
     int id, side, dy;
     int parsed = sscanf(line.c_str(), "%d %d %d", &id, &side, &dy);
 
-    if (parsed == 3){
-      tagsList[tagCount].id = id;
-      tagsList[tagCount].side = side;
-      tagsList[tagCount].deltaY = dy;
+    if (parsed == 3 && id >= 0 && id < 32) {
+      tagsList[id].id     = id;
+      tagsList[id].side   = side;
+      tagsList[id].deltaY = dy;
       tagCount++;
+    } else {
+      Serial.print("Invalid tag line: ");
+      Serial.println(line);
     }
   }
   Serial.print("Total tags collected: ");
   Serial.println(tagCount);
 }
+
+
+// ================== IDLE STATE  ==================
+
+
+void do_idle(){
+  Serial.println("IDLE: waiting for command: <idContainer> <idcargoPosition> <idcargoDestination>");
+  Serial.println("idContainer must be 0 or 1");
+  Serial.println("idcargoPosition and idcargoDestination must be 2 or 3");
+
+  while (true) {
+    while (!Serial.available()) {
+      delay(5);
+    }
+    String line = Serial.readStringUntil('\n');
+    line.trim();
+
+    int c, pos, dest;
+    int parsed = sscanf(line.c_str(), "%d %d %d", &c, &pos, &dest);
+
+    if (parsed != 3) {
+      Serial.print("Invalid format (need 3 ints): ");
+      Serial.println(line);
+      continue;
+    }
+
+    bool firstIdIsContainer = (c == YellowContainer || c == GreyContainer);
+    bool secondIdIsCart = (pos == Cart1 || pos == Cart2);
+    bool thirdIdIsCart = (dest == Cart1 || dest == Cart2);
+
+    if ( firstIdIsContainer && secondIdIsCart && thirdIdIsCart){
+      command.idContainer = c;
+      command.idcargoPosition = pos;
+      command.idcargoDestination = dest;
+
+      Serial.print("Valid command: container:");
+      Serial.print(c);
+      Serial.print(" goes from cargo:");
+      Serial.print(pos);
+      Serial.print(" to cargo:");
+      Serial.println(dest);
+      break;
+
+    } else {
+      Serial.print("Invalid IDs: ");
+      Serial.println(line);
+      Serial.println("  container must be 0/1, cargos must be 2/3.");
+    }
+  }
+  
+}
+
+// ================== SEARCHING STATES ==================
+
+
 
 void loop() {
   switch (state) {
@@ -307,7 +396,7 @@ void loop() {
       break;
 
     case Idle:
-
+      do_idle();
       state = Searching_f1;
       break;
 
@@ -358,9 +447,9 @@ void loop() {
     case Maintenance:
       break;
   }
-  // put your main code here, to run repeatedly:
 
-  switch2State = digitalRead(switch2Pin);
-  switch3State = digitalRead(switch3Pin);
+  switchClawState = digitalRead(switchClawPin);
+  switchLiftState = digitalRead(switchLiftPin);
+  switchSlideState = digitalRead(switchSlidePin);
 
 }
