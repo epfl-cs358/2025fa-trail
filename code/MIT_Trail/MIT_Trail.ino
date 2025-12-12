@@ -71,13 +71,16 @@ const int MaxLiftingSpeed = 15;
 const int SlideMaxSteps = 1000; //TODO CHANGE MESURE THE ACTUAL NUMBER OF MAXSTEP IRL
 const int SlideSwitchSideStep = 350; //TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM SWITCH SIDE
 const int SlideNonSwitchSideStep = 750;//TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM NON SWITCH SIDE
+const int SlideCenterSteps = SlideMaxSteps / 2;
 
+bool containerDetected = false;   // used by lift_down and grab (and drop?)
+const long MaxDownSteps = 800; // TODO measure the lift height it can go down
 
 
 int nb_containers = 0;
 
-int pos_x = 0;//?
-int pos_y = 0;///?
+long pos_x = 0;//?
+long pos_y = 0;///?
 
 // To stop if theres a problem with the motors
 bool emergencyStop;
@@ -218,17 +221,27 @@ void close_open_claw(Claw_states desiredState){
 void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upState){ // To think about : Put position (enum) to elevate always to the same position and be able to move the claw properly
 
   if (direction == Down) {
+    containerDetected = false;
+    long startPos = Lifting.currentPosition();
     Lifting.setSpeed(LiftingSpeed);
 
-    while (digitalRead(switchClawPin) == LOW) {
+    while (digitalRead(switchClawPin) == LOW ) {
       Lifting.runSpeed();
+      if (abs(Lifting.currentPosition() - startPos) >= MAX_DOWN_STEPS){
+        containerDetected = false;
+        Lifting.stop();
+        Serial.println("Claw down without anything");
+        return;
+      }
       check_serial_for_alert();
         if(emergencyStop == true){
+          Lifting.stop();
           return;
         }
     }
-    Lifting.stop(); //TODO not sure we need this line
-    Serial.println("Claw down !");
+    containerDetected = true;
+    Lifting.stop();
+    Serial.println("Claw down with container !");
   } else if (direction == Up) {
 
     Lifting.setSpeed(-LiftingSpeed);
@@ -456,13 +469,27 @@ bool runUntilDone(AccelStepper &m) {
   return true;
 }
 
-bool grab(int side, float deltaY_mm) {
-  long targetX = (side == SwitchSide) ? SlideSwitchSideStep : SlideNonSwitchSideStep;
+bool grab(int side) {
+  
+  if (emergencyStop) return false;  
+  long target = (side == SwitchSide) ? SlideSwitchSideStep : SlideNonSwitchSideStep;
+  sliding_mecanism_movement(target - pos_x);
 
-  Sliding.moveTo(targetX);
+  close_open_claw(Open);
 
+  lift_claw(Down, ToBeMoved);
 
+  if (!containerDetected) {
+    lift_claw(Up, ToTheTop);
+    return false;
+  }
+
+  delay(150); //To make sure its stable
+  close_open_claw(Close);
+  lift_claw(Up, ToTheTop);
+  return true;
 }
+
 
 void drop(){
 
