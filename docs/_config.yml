@@ -1,8 +1,8 @@
-title: Just the Docs Template
-description: A starter template for a Jeykll site using the Just the Docs theme!
+title: TRail
+description: Terminal on Rails
 theme: just-the-docs
 
-url: https://just-the-docs.github.io
+url: https://epfl-cs358.github.io/2025fa-trail
 
 aux_links:
-  Template Repository: https://github.com/just-the-docs/just-the-docs-template
+  Template Repository: https://github.com/epfl-cs358/2025fa-trail
