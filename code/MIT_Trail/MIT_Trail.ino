@@ -22,11 +22,9 @@ enum States {
   Start,
   Calibration,
   Idle,
-  Searching_f1,
-  Searching_b1,
+  TravelToPosition,
+  TravelToDestination,
   Grab,
-  Searching_f2,
-  Searching_b2,
   Drop,
   Put_Back,
   Maintenance
@@ -86,13 +84,15 @@ bool emergencyStop;
 
 // To store all info on different tags we get
 struct TagInfo {
-  int id;
-  int side;
-  int deltaY;
+  bool seen; // true if tag seen
+  int  id; // ID
+  int  side; // SwitchSide / NonSwitchSide
+  long railPosSteps; // position absolue sur le rail
+  int  deltaY; // dernier delta reçu
 };
 
+
 TagInfo tagsList[32];
-int tagCount = 0;   // number of tags received so far
 
 // Two different state of side, whether its on the side of the switch or not
 const int SwitchSide = 0;
@@ -103,7 +103,8 @@ const int YellowContainer = 0;
 const int GreyContainer = 1;
 const int Cart1 = 2;
 const int Cart2 = 3;
-
+const int CircuitStart = 4;
+const int CircuitEnd = 5;
 //Idle commands 
 
 
@@ -173,6 +174,22 @@ void interrupt_problem() {
   Lifting.disableOutputs();
 
   Serial.println("STOP");
+}
+
+
+// ================== STEP MM CONVERSION ==================
+
+
+long mmToStepsRail(float mm) {
+  // TODO: measure later (steps per mm on rail)
+  const float STEPS_PER_MM_RAIL = 100.0f;
+  return lround(mm * STEPS_PER_MM_RAIL);
+}
+
+long mmToStepsSlide(float mm) {
+  // TODO: measure later (steps per mm on rail)
+  const float STEPS_PER_MM_SLIDE = 100.0f;
+  return lround(mm * STEPS_PER_MM_SLIDE);
 }
 
 
@@ -265,6 +282,16 @@ void structure_movement(int delta_y){
 
 // ================== CALIBRATION ==================
 
+void initTags() {
+  for (int i = 0; i < 32; i++) {
+    tagsList[i].seen = false;
+    tagsList[i].id = i;
+    tagsList[i].side = 0;
+    tagsList[i].deltaY = 0;
+    tagsList[i].railPosSteps = 0;
+  }
+}
+
 
 void do_calibration(){
   Sliding.setAcceleration(0);
@@ -279,49 +306,86 @@ void do_calibration(){
   Sliding.setCurrentPosition(0);
   pos_x = 0;
 
-  Elevation_mecanism_direction direction = Up;
-  Elevation_state_up upState = ToTheTop;
-  lift_claw(direction,upState);
+  lift_claw(Up,ToTheTop);
+  if (emergencyStop) return;
 
   Lifting.stop();
   Lifting.setCurrentPosition(0);
 
-  calibration_cam_instruction();
+  calibration_for_tags();
 
 
 
 }
-void calibration_cam_instruction(){
-  Serial.println("ready");
-  tagCount = 0;
+void calibration_for_tags(){
+  Serial.println("ready");   // tell ESPCam to start
+  initTags();
 
-  while (true){
-    while (!Serial.available()) {
-      delay(5);
+  Rail.setCurrentPosition(0);     // distance counter starts here
+  pos_y = 0;
+
+  bool moving = true;      // moving forward on the rail
+  bool scanning = false;   // stopped, waiting for tag lines
+  bool done = false;
+
+  Rail.setAcceleration(0);         // runSpeed is easier for constant scan
+  Rail.setSpeed(+RailSpeed); 
+
+  while (!done) {
+    check_serial_for_alert();
+    if (emergencyStop) return;
+
+    if (moving) {
+      Rail.runSpeed();
     }
-    String line = Serial.readStringUntil('\n');
-    line.trim();
 
-    if (line.equalsIgnoreCase("continue")) {
-      Serial.println("Continue received, exiting loop.");
-      break; //leave loop if continue is sent from espcam
-    }
+    while (Serial.available()>0){
+      String line = Serial.readStringUntil('\n');
+      line.trim();
 
-    int id, side, dy;
-    int parsed = sscanf(line.c_str(), "%d %d %d", &id, &side, &dy);
+      if(line.equalsIgnoreCase("stop")){
+        moving = false;
+        scanning = true;
 
-    if (parsed == 3 && id >= 0 && id < 32) {
-      tagsList[id].id     = id;
-      tagsList[id].side   = side;
-      tagsList[id].deltaY = dy;
-      tagCount++;
-    } else {
-      Serial.print("Invalid tag line: ");
-      Serial.println(line);
+        Rail.setSpeed(0);
+        Serial.println("Stopped for scanning");
+        continue;
+      }
+
+      if (line.equalsIgnoreCase("continue")){
+        moving = true;
+        scanning = false;
+
+        Rail.setSpeed(+RailSpeed);
+        Serial.println("Continue moving");
+        continue;
+      }
+
+      int id, side, dy;
+      int parsed = sscanf(line.c_str(), "%d %d %d", &id, &side, &dy);
+
+      if (parsed == 3 && id >= 0 && id < 32){
+        tagsList[id].seen = true;
+        tagsList[id].id = id;
+        tagsList[id].side = side;
+        tagsList[id].deltaY = dy;
+
+        tagsList[id].railPosSteps = Rail.currentPosition();
+
+        if (id == 5) {
+          done = true;
+          moving = false;
+          scanning = false;
+          Rail.setSpeed(0);
+          Serial.println("End tag 5 reached. Calibration done.");
+          break;
+        }
+      } else {
+        Serial.print("Invalid line: ");
+        Serial.println(line);
+      }
     }
   }
-  Serial.print("Total tags collected: ");
-  Serial.println(tagCount);
 }
 
 
@@ -379,6 +443,36 @@ void do_idle(){
 
 
 
+
+// ================== GARB, DROP ==================
+
+
+bool runUntilDone(AccelStepper &m) {
+  while (m.distanceToGo() != 0) {
+    m.run();
+    check_serial_for_alert();
+    if (emergencyStop) return false;
+  }
+  return true;
+}
+
+bool grab(int side, float deltaY_mm) {
+  long targetX = (side == SwitchSide) ? SlideSwitchSideStep : SlideNonSwitchSideStep;
+
+  Sliding.moveTo(targetX);
+  
+
+}
+
+void drop(){
+
+}
+
+
+
+// ================== MAIN LOOP ==================
+
+
 void loop() {
   switch (state) {
     case Start:
@@ -397,51 +491,32 @@ void loop() {
 
     case Idle:
       do_idle();
-      state = Searching_f1;
+      state = TravelToPosition;
       break;
 
-    case Searching_f1:
-      if (targetmissing){
-        state = Searching_b1;
-      } else {
+    case TravelToPosition:
         state = Grab;
+      break;
+
+    case Grab: {
+        int side = tagsList[command.idcargoPosition].side;
+        bool ok = grab(side);
+        state = ok ? TravelToDestination : Idle;
+        break;
       }
-      break;
+    
+    case TravelToDestination:
+      int targetTag = command.idcargoDestination;
+      int dy = tagsList[targetTag].deltaY;
 
-    case Searching_b1:
-      if (targetmissing){
-        state = Idle;
-      } else {
-        state = Grab;
-      }
-      break;
-
-    case Grab:
-      state = Searching_f2;
-      break;
-
-    case Searching_f2:
-      if (targetmissing){
-          state = Searching_b2;
-        } else {
-          state = Drop;
-        }
-      break;
-
-    case Searching_b2:
-      if (targetmissing){
-        state = Put_Back;
-      } else {
-        state = Grab;
-      }
+      structure_movement(dy);
+      
+      state = Drop;
       break;
 
     case Drop:
+      drop();
       state = Idle;
-      break;
-
-    case Put_Back:
-      state = Searching_f2;
       break;
 
     case Maintenance:
@@ -452,4 +527,4 @@ void loop() {
   switchLiftState = digitalRead(switchLiftPin);
   switchSlideState = digitalRead(switchSlidePin);
 
-}
+}
