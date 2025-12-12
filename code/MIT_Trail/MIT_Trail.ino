@@ -149,6 +149,7 @@ void setup() {
   //Stepper's speeds
   Rail.setSpeed(RailSpeed);
   Sliding.setSpeed(SlidingSpeed);
+  Lifting.setSpeed(LiftingSpeed);
 }
 
 
@@ -215,39 +216,40 @@ void close_open_claw(Claw_states desiredState){
 }
 
 void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upState){ // To think about : Put position (enum) to elevate always to the same position and be able to move the claw properly
+
   if (direction == Down) {
-    // Lifting.setSpeed(LiftingSpeed);
-    switchClawState  = digitalRead(switchClawPin);
-    while (switchClawState == LOW) {
-      switchClawState = digitalRead(switchClawPin);
+    Lifting.setSpeed(LiftingSpeed);
+
+    while (digitalRead(switchClawPin) == LOW) {
       Lifting.runSpeed();
       check_serial_for_alert();
         if(emergencyStop == true){
           return;
         }
     }
-    //Lifting.stop(); //TODO not sure we need this line
+    Lifting.stop(); //TODO not sure we need this line
     Serial.println("Claw down !");
-  }
-  if (direction == Up) {
+  } else if (direction == Up) {
+
     Lifting.setSpeed(-LiftingSpeed);
     if (upState == ToBeMoved) {
-      Lifting.moveTo(0); // Have to be set in the calibration phrase to be able to always be at a position that permit the claw to move with the container freely
-      if (Lifting.distanceToGo() != 0) {
+
+      Lifting.moveTo(0);
+      while (Lifting.distanceToGo() != 0) {
         Lifting.run();
-      }
-      Serial.println("Claw reqady to be moved !");
-    }
-    else if (upState == ToTheTop) {
-      switchLiftState = digitalRead(switchLiftPin);
-      while(switchLiftState == LOW){
-        switchLiftState = digitalRead(switchLiftPin);
-        Lifting.runSpeed();
         check_serial_for_alert();
-        if(emergencyStop == true){
-          return;
-        }
+        if (emergencyStop) return;
       }
+      Serial.println("Claw ready to be moved !");
+      return;
+
+    } else if (upState == ToTheTop) {
+      while (digitalRead(switchLiftPin) == LOW) {
+            Lifting.runSpeed();
+            check_serial_for_alert();
+            if (emergencyStop) return;
+          }
+
       Lifting.stop();
       Serial.println("Claw stopped at max height");
     }
@@ -256,7 +258,7 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
 
 void sliding_mecanism_movement(int delta_x){
   pos_x += delta_x;
-  Sliding.moveTo(pos_x + delta_x);
+  Sliding.moveTo(pos_x);
   while (Sliding.distanceToGo() != 0) {
     Sliding.run();
     check_serial_for_alert();
@@ -268,7 +270,7 @@ void sliding_mecanism_movement(int delta_x){
 
 void structure_movement(int delta_y){
   pos_y += delta_y;
-  Rail.moveTo(pos_y + delta_y);
+  Rail.moveTo(pos_y);
   while (Rail.distanceToGo() != 0) {
     Rail.run();
     check_serial_for_alert();
@@ -439,8 +441,6 @@ void do_idle(){
   
 }
 
-// ================== SEARCHING STATES ==================
-
 
 
 
@@ -460,7 +460,7 @@ bool grab(int side, float deltaY_mm) {
   long targetX = (side == SwitchSide) ? SlideSwitchSideStep : SlideNonSwitchSideStep;
 
   Sliding.moveTo(targetX);
-  
+
 
 }
 
