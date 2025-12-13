@@ -1,9 +1,9 @@
 import cv2
 import numpy as np
-import requests
 import time
 from pupil_apriltags import Detector
 import socket
+import math
 
 def getSide(pos):
     '''
@@ -26,10 +26,26 @@ def getYDeltaFromCenter(pos):
     Returns the distance from the center to the tag (signed)
     
     :param pos: Position of the center of the tag {x, y}
-    :return deltaY: the delta of pixels (as an int)
+    :return corners: array of corners
     '''
-    delta = pos[1] - (height / 2)
+    VIEW_SIZE = 415 # size of everything in the view from POV in y-axis, in mm
+    deltaPixel = pos[1] - (height / 2) # Delta between center and tag, in pixels
+    #tag_size_px = abs(corners[2][1] - corners[1][1])
+    delta = (VIEW_SIZE * deltaPixel) / frame.shape[0]
     return int(delta)
+
+def sendToESP32Cam(text):
+    '''
+    Sends a string to the ESP32 Cam
+    
+    :param text: the string to send
+    '''
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as theSocket:
+        theSocket.connect((IP, serverPort))
+        theSocket.sendall(text.encode())
+        print(f"Data sent: {text}")
+    time.sleep(1)
+
 
 # Initialize AprilTag detector
 detector = Detector(
@@ -53,6 +69,8 @@ id_discovered = []
 waitingForNewFrames = False
 framesWaited = 0
 terminalIsStopping = False # Set to True if a Stop-Signal is sent to the terminal but isn't stopped
+tagsInProcess = []
+FINAL_ID = 5 # tag_id for the final id
 
 # Check if camera opened successfully
 if not cap.isOpened():
@@ -60,6 +78,7 @@ if not cap.isOpened():
     exit()
 
 print("Camera opened successfully. Press 'q' to quit.")
+sendToESP32Cam('START')
 
 frame_count = 0
 while True:
@@ -76,8 +95,8 @@ while True:
         framesWaited += 1
     
     # Print frame info occasionally
-    if frame_count % 30 == 0:
-        print(f"Frame {frame_count}, Size: {frame.shape}")
+    #if frame_count % 30 == 0:
+    #    print(f"Frame {frame_count}, Size: {frame.shape}")
     
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     gray = cv2.equalizeHist(gray)
@@ -87,46 +106,53 @@ while True:
     # Detect AprilTags
     detections = detector.detect(gray, estimate_tag_pose=False, camera_params=None, tag_size=None)
     
-    if len(detections) == 0:
+    #if len(detections) == 0:
         # Print a message occasionally when no tags are detected
-        if frame_count % 30 == 0:
-            print("No AprilTags detected in this frame")
-    else:
-        print(f"Found {len(detections)} AprilTag(s)")
+        #if frame_count % 30 == 0:
+        #    print("No AprilTags detected in this frame")
+    #else:
+    #    print(f"Found {len(detections)} AprilTag(s)")
     
     for detection in detections:
         tag_id = detection.tag_id
         center = detection.center
         corners = detection.corners
 
-        if (tag_id not in id_discovered) or waitingForNewFrames:
-            
-            # Add newly discovered id
-            if tag_id not in id_discovered:
-                id_discovered.append(tag_id)
+        #if (tag_id not in id_discovered) or waitingForNewFrames:
+        if tag_id not in id_discovered:
+            if tag_id not in tagsInProcess:
+                tagsInProcess.append(tag_id) #Add the id to the 'queue'
                 waitingForNewFrames = True
-                if not terminalIsStopping:
-                    terminalIsStopping = True
-                    print("stop the terminal!!")
-                    # SEND STOP COMMAND
+
+            if not terminalIsStopping:
+                terminalIsStopping = True
+                sendToESP32Cam('STOP')
+                #print("stop the terminal!!")
+                # SEND STOP COMMAND
             
             if framesWaited == 60: # We waited enough
                 # We waited enough, set back to default values
-                waitingForNewFrames = False
                 framesWaited = 0
-                terminalIsStopping = False
 
-                time.sleep(2)   # I'm fairly convinced that the ESP32-CAM doesn't like
+                time.sleep(1)   # I'm fairly convinced that the ESP32-CAM doesn't like
                                 # receiving too much data too quickly, so here is a small sleep
 
                 # Compute values to send
                 side = getSide(detection.center)
                 deltaY = getYDeltaFromCenter(detection.center)
                 stringToSend = f"{tag_id} {side} {deltaY}"
-                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as theSocket:
-                    theSocket.connect((IP, serverPort))
-                    theSocket.sendall((stringToSend).encode())
-                    print(f"Data sent: {stringToSend}")
+
+                # Add id to discovered
+                id_discovered.append(tag_id)
+                sendToESP32Cam(stringToSend)
+                time.sleep(1)
+
+                tagsInProcess.remove(tag_id)
+
+                if len(tagsInProcess) == 0: # Queue is empty, we can go now
+                    terminalIsStopping = False 
+                    waitingForNewFrames = False
+                    sendToESP32Cam('CONTINUE')
 
             # Print in the terminal the newly found ID
             #print(f"Tag ID: {tag_id}")
