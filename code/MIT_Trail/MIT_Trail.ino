@@ -1,6 +1,7 @@
 #include <Servo.h>
 #include <Arduino.h>
 #include <AccelStepper.h>
+#include <stdlib.h>
 #define SmallMotorInterfaceType 4
 
 
@@ -121,12 +122,15 @@ IdleCommand command = {0,0,0};
 
 bool targetmissing;
 
+// ================== SETUP ==================
+
 
 void setup() {
   Serial.begin(9600);
   delay(1000);
   Serial.println("Trail is starting");
   emergencyStop = false;
+  state = Start;
 
   //pins switches
   pinMode(switchClawPin, INPUT); //TODO set up pull down resistors
@@ -175,7 +179,6 @@ void interrupt_problem() {
 
   Rail.disableOutputs();
   Sliding.disableOutputs();
-  Lifting.disableOutputs();
 
   Serial.println("STOP");
 }
@@ -227,7 +230,7 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
 
     while (digitalRead(switchClawPin) == LOW ) {
       Lifting.runSpeed();
-      if (abs(Lifting.currentPosition() - startPos) >= MAX_DOWN_STEPS){
+      if (labs(Lifting.currentPosition() - startPos) >= MaxDownSteps){
         containerDetected = false;
         Lifting.stop();
         Serial.println("Claw down without anything");
@@ -312,7 +315,7 @@ void do_calibration(){
   Sliding.setAcceleration(0);
   Sliding.setSpeed(-SlidingSpeed);// choose direction +/-
 
-  while (digitalRead(switchSlidePin) == LOW) { // change to match right pin
+  while (digitalRead(switchSlidePin) == LOW) {
     Sliding.runSpeed();
     check_serial_for_alert();
     if (emergencyStop) return;
@@ -491,8 +494,12 @@ bool grab(int side) {
 }
 
 
-void drop(){
+void drop(int side){
+  if (emergencyStop) return false;  
+  long target = (side == SwitchSide) ? SlideSwitchSideStep : SlideNonSwitchSideStep;
+  sliding_mecanism_movement(target - pos_x);
 
+  lift_claw(Down, ToBeMoved);
 }
 
 
@@ -542,7 +549,8 @@ void loop() {
       break;
 
     case Drop:
-      drop();
+      int side = tagsList[command.idcargoDestination].side;
+      drop(side);
       state = Idle;
       break;
 
@@ -554,4 +562,4 @@ void loop() {
   switchLiftState = digitalRead(switchLiftPin);
   switchSlideState = digitalRead(switchSlidePin);
 
-}
+}
