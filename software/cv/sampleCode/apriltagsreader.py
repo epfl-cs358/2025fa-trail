@@ -4,6 +4,9 @@ import time
 from pupil_apriltags import Detector
 import socket
 import math
+import subprocess
+import re
+#from scapy.all import srp, Ether, ARP
 
 def getSide(pos):
     '''
@@ -46,6 +49,26 @@ def sendToESP32Cam(text):
         print(f"Data sent: {text}")
     time.sleep(1)
 
+def getIP(macAdress):
+    '''
+    Returns the IP of a device
+    
+    :param macAdress: the macAdress
+    '''
+    try:
+        macAdress = macAdress.lower().replace(':', '-')
+        # Run arp -a to get ARP table
+        result = subprocess.run(['arp', '-a'], capture_output=True, text=True, timeout=5)
+        for line in result.stdout.split('\n'):
+            if macAdress in line.lower():
+                # Extract IP address (format varies by OS)
+                match = re.search(r'(\d+\.\d+\.\d+\.\d+)', line)
+                if match:
+                    return match.group(1)
+    except:
+        print('Error: Could not find IP Adress of the ESP32-CAM')
+
+
 
 # Initialize AprilTag detector
 detector = Detector(
@@ -59,7 +82,8 @@ detector = Detector(
 )
 
 # A bunch of constants
-IP = '172.21.71.73'
+MAC_ADRESS = '30:C6:F7:51:64:14'
+IP = getIP(MAC_ADRESS)
 serverPort = 50
 URL = "http://" + IP
 cap = cv2.VideoCapture(URL + ":81/stream")
