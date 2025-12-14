@@ -1,6 +1,7 @@
 ---
 title: Sliding Mechanism
-layout: home
+layout: default
+nav_order: 2
 ---
 
 

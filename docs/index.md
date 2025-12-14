@@ -1,6 +1,7 @@
 ---
 title: Project Overview
 layout: home
+nav_order: 1
 ---
 
 # TRail: Rail-Mounted Container Terminal
