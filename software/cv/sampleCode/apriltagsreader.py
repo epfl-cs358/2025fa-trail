@@ -6,6 +6,7 @@ import socket
 import math
 import subprocess
 import re
+from enum import Enum
 #from scapy.all import srp, Ether, ARP
 
 def getSide(pos):
@@ -68,8 +69,6 @@ def getIP(macAdress):
     except:
         print('Error: Could not find IP Adress of the ESP32-CAM')
 
-
-
 # Initialize AprilTag detector
 detector = Detector(
     families="tag25h9",
@@ -81,9 +80,15 @@ detector = Detector(
     debug=0
 )
 
+class State(Enum):
+    START = 0
+    CALIBRATION = 1
+    IDLE = 2
+
 # A bunch of constants
-MAC_ADRESS = '30:C6:F7:51:64:14'
+MAC_ADRESS = '30:C6:F7:51:79:A0'
 IP = getIP(MAC_ADRESS)
+print(IP)
 serverPort = 50
 URL = "http://" + IP
 cap = cv2.VideoCapture(URL + ":81/stream")
@@ -94,6 +99,7 @@ waitingForNewFrames = False
 framesWaited = 0
 terminalIsStopping = False # Set to True if a Stop-Signal is sent to the terminal but isn't stopped
 tagsInProcess = []
+numTagsToScan = 0
 FINAL_ID = 5 # tag_id for the final id
 
 # Check if camera opened successfully
@@ -102,6 +108,7 @@ if not cap.isOpened():
     exit()
 
 print("Camera opened successfully. Press 'q' to quit.")
+state = State.START
 sendToESP32Cam('START')
 
 frame_count = 0
@@ -118,82 +125,98 @@ while True:
     if waitingForNewFrames:
         framesWaited += 1
     
-    # Print frame info occasionally
-    #if frame_count % 30 == 0:
-    #    print(f"Frame {frame_count}, Size: {frame.shape}")
-    
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     gray = cv2.equalizeHist(gray)
     gray = cv2.GaussianBlur(gray, (3,3), 0)
 
-    
-    # Detect AprilTags
     detections = detector.detect(gray, estimate_tag_pose=False, camera_params=None, tag_size=None)
-    
-    #if len(detections) == 0:
-        # Print a message occasionally when no tags are detected
-        #if frame_count % 30 == 0:
-        #    print("No AprilTags detected in this frame")
-    #else:
-    #    print(f"Found {len(detections)} AprilTag(s)")
-    
-    for detection in detections:
-        tag_id = detection.tag_id
-        center = detection.center
-        corners = detection.corners
 
-        #if (tag_id not in id_discovered) or waitingForNewFrames:
-        if tag_id not in id_discovered:
-            if tag_id not in tagsInProcess:
-                tagsInProcess.append(tag_id) #Add the id to the 'queue'
-                waitingForNewFrames = True
+    match state:
+        case State.START:
+            print('--- TRail Fancy Software v0.0.1 ---\n')
+            print('How many containers are we working with today?\n')
+            numContainers = input()
+            print('And how many carts?\n')
+            numCarts = input()
+            print('Thanks! Computing smart things...\n')
+            numTagsToScan = int(numContainers) + int(numCarts) + 2 # one for the start tag, one for the finish tag
+            print('Starting calibration...')
+            state = State.CALIBRATION
 
-            if not terminalIsStopping:
-                terminalIsStopping = True
-                sendToESP32Cam('STOP')
-                #print("stop the terminal!!")
-                # SEND STOP COMMAND
+        case State.CALIBRATION:
+            for detection in detections:
+                tag_id = detection.tag_id
+                center = detection.center
+                corners = detection.corners
+
+                #if (tag_id not in id_discovered) or waitingForNewFrames:
+                if tag_id not in id_discovered:
+                    if tag_id not in tagsInProcess:
+                        tagsInProcess.append(tag_id) #Add the id to the 'queue'
+                        waitingForNewFrames = True
+
+                    if not terminalIsStopping:
+                        terminalIsStopping = True
+                        sendToESP32Cam('STOP')
+                        #print("stop the terminal!!")
+                        # SEND STOP COMMAND
+                    
+                    if framesWaited == 60: # We waited enough
+                        # We waited enough, set back to default values
+                        framesWaited = 0
+
+                        time.sleep(1)   # I'm fairly convinced that the ESP32-CAM doesn't like
+                                        # receiving too much data too quickly, so here is a small sleep
+
+                        # Compute values to send
+                        side = getSide(detection.center)
+                        deltaY = getYDeltaFromCenter(detection.center)
+                        stringToSend = f"TAG {tag_id} {side} {deltaY}"
+
+                        # Add id to discovered
+                        id_discovered.append(tag_id)
+                        sendToESP32Cam(stringToSend)
+                        time.sleep(1)
+
+                        tagsInProcess.remove(tag_id)
+
+                        if len(tagsInProcess) == 0: # Queue is empty, we can go now
+                            terminalIsStopping = False 
+                            waitingForNewFrames = False
+                            if len(id_discovered) != numTagsToScan:
+                                sendToESP32Cam('CONTINUE') # We still have things to scan
+                            else:
+                                sendToESP32Cam('IDLE') # Everything is scanned, yippi
+                                state = State.IDLE
             
-            if framesWaited == 60: # We waited enough
-                # We waited enough, set back to default values
-                framesWaited = 0
+                # Draw on frame
+                int_corners = np.array(corners, dtype=np.int32)
+                cv2.polylines(frame, [int_corners], True, (0, 255, 0), 2)
+                cv2.circle(frame, (int(center[0]), int(center[1])), 5, (0, 0, 255), -1)
+                cv2.putText(frame, f"ID: {tag_id}", 
+                            (int(center[0]) - 20, int(center[1]) - 20),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 0, 0), 2)
 
-                time.sleep(1)   # I'm fairly convinced that the ESP32-CAM doesn't like
-                                # receiving too much data too quickly, so here is a small sleep
-
-                # Compute values to send
-                side = getSide(detection.center)
-                deltaY = getYDeltaFromCenter(detection.center)
-                stringToSend = f"{tag_id} {side} {deltaY}"
-
-                # Add id to discovered
-                id_discovered.append(tag_id)
-                sendToESP32Cam(stringToSend)
-                time.sleep(1)
-
-                tagsInProcess.remove(tag_id)
-
-                if len(tagsInProcess) == 0: # Queue is empty, we can go now
-                    terminalIsStopping = False 
-                    waitingForNewFrames = False
-                    sendToESP32Cam('CONTINUE')
-
-            # Print in the terminal the newly found ID
-            #print(f"Tag ID: {tag_id}")
-            #print(f"Center: ({center[0]:.2f}, {center[1]:.2f})")
-            #print(f"Side: {side}, Delta Y to center: {deltaY}")
-            #print(f"Corners: {corners}")
-            #print("-" * 30)
-        
-        # Draw on frame
-        int_corners = np.array(corners, dtype=np.int32)
-        cv2.polylines(frame, [int_corners], True, (0, 255, 0), 2)
-        cv2.circle(frame, (int(center[0]), int(center[1])), 5, (0, 0, 255), -1)
-        cv2.putText(frame, f"ID: {tag_id}", 
-                    (int(center[0]) - 20, int(center[1]) - 20),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 0, 0), 2)
-
-    cv2.imshow('AprilTag Detection', frame)
+        case State.IDLE:
+            print('Input a command: [Tag ID Target] [Tag ID Destination] \n')
+            userInput = input()
+            userInputs = userInput.split(' ')
+            if len(userInputs) != 2:
+                print('Wrong command. Please try again. \n')
+            else:
+                try:
+                    targetID = int(userInputs[0])
+                    destinationID = int(userInputs[1])
+                    if targetID not in id_discovered:
+                        print('Target ID unknown. Please try again.\n')
+                    elif destinationID not in id_discovered:
+                        print('Destination ID unknown. Please try again.\n')
+                    else:
+                        sendToESP32Cam(f'CMD {targetID} {destinationID}')
+                except:
+                    print("Something went wrong. Please try again.\n")
+    
+    cv2.imshow('TRail Fancy Software v0.0.1', frame)
     
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
