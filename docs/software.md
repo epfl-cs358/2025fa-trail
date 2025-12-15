@@ -19,4 +19,4 @@ A camera is placed on the terminal. It has two purposes: feeding images to the c
 
 Placed on each containers, an april tags is used to identify containers. The computer is trained to detect and identify them.
 
-More about the process could be found [here](https://github.com/epfl-cs358/2025fa-trail/issues/42)
+More about the process could be found on [Issue 42](https://github.com/epfl-cs358/2025fa-trail/issues/42)
