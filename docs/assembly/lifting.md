@@ -1,6 +1,7 @@
 ---
 title: Lifting Mechanism
 layout: default
+parent: Hardware
 nav_order: 2
 ---
 
@@ -28,7 +29,7 @@ nav_order: 2
 
 TDB
 
-## 4. Assembly
+## 2. Assembly
 ### Top Assembly
 
 Once everything is printed, the top part can be assembled as shown bellow:

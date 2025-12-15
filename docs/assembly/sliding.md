@@ -1,6 +1,7 @@
 ---
 title: Sliding Mechanism
 layout: default
+parent: Hardware
 nav_order: 2
 ---
 
