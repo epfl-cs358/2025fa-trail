@@ -209,11 +209,13 @@ void close_open_claw(Claw_states desiredState){
     return;
   }
   if(desiredState == Open){
-    clawServo.write(map(angle_open_claw, 0 , 270, 0, 180));
+    clawServo.write(55);
+    delay(1000);
     Serial.println("Claw open !");
   }
   else if(desiredState == Close){
-    clawServo.write(map(angle_closed_claw, 0, 270, 0, 180));
+    clawServo.write(0);
+    delay(1000);
     Serial.println("Claw closed !");
   }
   else{
@@ -510,11 +512,7 @@ void drop(int side){
 void loop() {
   switch (state) {
     case Start:
-      while (nb_containers <= 0) {
-        Serial.print("How many containers : ");
-        while (Serial.available() == 0) {} // wait for input
-        nb_containers = Serial.parseInt();
-      }
+      // blocking until ""
       state = Calibration;
       break;
 
@@ -529,6 +527,10 @@ void loop() {
       break;
 
     case TravelToPosition:
+      int targetTag = command.idcargoPosition;
+      int dy = tagsList[targetTag].deltaY;
+
+      structure_movement(dy);
         state = Grab;
       break;
 
