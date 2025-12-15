@@ -1,6 +1,7 @@
 ---
 title: Lifting Mechanism
 layout: default
+parent: Hardware
 nav_order: 2
 ---
 
