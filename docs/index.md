@@ -21,3 +21,8 @@ The system integrates several components for autonomous container relocation:
 ## Purpose
 
 TRail serves as a functional model of modern intermodal logistics, demonstrating automated transfer in a compact, controlled environment. It showcases the integration of robotics, machine vision, and real-time control systems.
+
+## Files
+
+The proposal can be found [here](https://github.com/epfl-cs358/2025fa-trail/blob/main/docs/assets/MIT_Project_Proposal.pdf)
+The cad is hosted [here](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/cad/Trail.step)
