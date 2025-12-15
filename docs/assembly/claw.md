@@ -11,7 +11,6 @@ nav_order: 2
 ### STL Models
 - [2 Claws](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/stl/claw.stl)
 - [2 Sliders](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/stl/Slider.stl)
-
 - [4 Bearing Rod](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/stl/Bearing%20rod.stl)
 
 ### DXF Models

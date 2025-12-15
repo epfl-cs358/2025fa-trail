@@ -20,9 +20,7 @@ nav_order: 2
 - [8 Support Axel](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/stl/Support%20Axel.stl)
 - [8 Half Coils](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/stl/Half-Coil.stl)
 - [4 Pulleys](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/stl/Pulley.stl)
-
 - [4 Half-Wheels](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/stl/Half-Wheel.stl)
-
 - [1 Switch Wheel](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/stl/Switch%20Wheel.stl)
 
 ### DXF Models
