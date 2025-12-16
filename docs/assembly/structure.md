@@ -7,7 +7,7 @@ nav_order: 1
 
 # Structure
 
-<img  width="1200" height="1600" alt="Lifting Top" src="/2025fa-trail/assets/structure/structure.jpg" />
+<img  width="600" height="800" alt="Lifting Top" src="/2025fa-trail/assets/structure/structure.jpg" />
 
 ## 1. Materials
 ### DXF Models
