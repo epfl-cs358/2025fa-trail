@@ -7,7 +7,40 @@ import math
 import subprocess
 import re
 from enum import Enum
-#from scapy.all import srp, Ether, ARP
+import warnings
+import os
+import sys
+
+# Suppress the specific OpenCV warnings
+warnings.filterwarnings('ignore', category=UserWarning)
+
+def getSingleFrame(stream_url, output_file='frame.jpg'):
+    # Use ffmpeg to capture a single frame with timeout
+    cmd = [
+        'ffmpeg',
+        '-timeout', '5000000',  # 5 second timeout in microseconds
+        '-i', stream_url,
+        '-frames:v', '1',  # Capture only 1 frame
+        '-update', '1',    # Overwrite output
+        '-y',              # Overwrite output file without asking
+        output_file
+    ]
+    
+    try:
+        # Run ffmpeg, ignore stderr errors
+        result = subprocess.run(
+            cmd,
+            stderr=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            timeout=10  # 10 second timeout
+        )
+        
+        if os.path.exists(output_file):
+            return cv2.imread(output_file)
+    except Exception as e:
+        print(f"FFmpeg error: {e}")
+    
+    return None
 
 def getSide(pos):
     '''
@@ -38,17 +71,23 @@ def getYDeltaFromCenter(pos):
     delta = (VIEW_SIZE * deltaPixel) / frame.shape[0]
     return int(delta)
 
-def sendToESP32Cam(text):
+def sendToESP32Cam(text, socketThing):
     '''
     Sends a string to the ESP32 Cam
     
     :param text: the string to send
     '''
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as theSocket:
-        theSocket.connect((IP, serverPort))
-        theSocket.sendall(text.encode())
-        print(f"Data sent: {text}")
+    socketThing.sendall(text.encode())
+    print(f"Data sent: {text}")
     time.sleep(1)
+
+def waitForDataFromESP32Cam(socketThing):
+    answer = ''
+    answer = socketThing.recv(1024).decode()
+    if answer == '':
+        answer = waitForDataFromESP32Cam(socketThing)
+    
+    return answer
 
 def getIP(macAdress):
     '''
@@ -62,7 +101,7 @@ def getIP(macAdress):
         result = subprocess.run(['arp', '-a'], capture_output=True, text=True, timeout=5)
         for line in result.stdout.split('\n'):
             if macAdress in line.lower():
-                # Extract IP address (format varies by OS)
+                # Extract IP address
                 match = re.search(r'(\d+\.\d+\.\d+\.\d+)', line)
                 if match:
                     return match.group(1)
@@ -90,10 +129,12 @@ MAC_ADRESS = '30:C6:F7:51:79:A0'
 IP = getIP(MAC_ADRESS)
 print(IP)
 serverPort = 50
+theSocket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+theSocket.connect((IP, serverPort))
 URL = "http://" + IP
-cap = cv2.VideoCapture(URL + ":81/stream")
-width = cap.get(cv2.CAP_PROP_FRAME_WIDTH)
-height = cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+#cap = cv2.VideoCapture(URL + ":81/stream")
+width = 320
+height = 240
 id_discovered = []
 waitingForNewFrames = False
 framesWaited = 0
@@ -101,23 +142,16 @@ terminalIsStopping = False # Set to True if a Stop-Signal is sent to the termina
 tagsInProcess = []
 numTagsToScan = 0
 FINAL_ID = 5 # tag_id for the final id
-
-# Check if camera opened successfully
-if not cap.isOpened():
-    print("Error: Could not open video stream")
-    exit()
+inMovement = False
 
 print("Camera opened successfully. Press 'q' to quit.")
 state = State.START
-sendToESP32Cam('START')
+sendToESP32Cam('CONNECTED', theSocket)
 
 frame_count = 0
 while True:
-    ret, frame = cap.read()
+    frame = getSingleFrame(URL + ":81/stream")
     frame = cv2.flip(frame, 1)
-    if not ret:
-        print("Failed to grab frame")
-        break
     
     frame_count += 1
 
@@ -134,14 +168,19 @@ while True:
     match state:
         case State.START:
             print('--- TRail Fancy Software v0.0.1 ---\n')
-            print('How many containers are we working with today?\n')
+            print('How many containers are we working with today?')
             numContainers = input()
-            print('And how many carts?\n')
+            print('And how many carts?')
             numCarts = input()
-            print('Thanks! Computing smart things...\n')
+            print('Thanks! Calibrating the TRail...\n')
             numTagsToScan = int(numContainers) + int(numCarts) + 2 # one for the start tag, one for the finish tag
-            print('Starting calibration...')
-            state = State.CALIBRATION
+            response = waitForDataFromESP32Cam(theSocket)
+            print(response)
+            if response != '': #if response is non empty
+                print('Starting local scanning...')
+                state = State.CALIBRATION
+            else:
+                print(f'uh oh. error in {state}')
 
         case State.CALIBRATION:
             for detection in detections:
@@ -157,7 +196,7 @@ while True:
 
                     if not terminalIsStopping:
                         terminalIsStopping = True
-                        sendToESP32Cam('STOP')
+                        sendToESP32Cam('STOP', theSocket)
                         #print("stop the terminal!!")
                         # SEND STOP COMMAND
                     
@@ -175,7 +214,7 @@ while True:
 
                         # Add id to discovered
                         id_discovered.append(tag_id)
-                        sendToESP32Cam(stringToSend)
+                        sendToESP32Cam(stringToSend, theSocket)
                         time.sleep(1)
 
                         tagsInProcess.remove(tag_id)
@@ -184,9 +223,9 @@ while True:
                             terminalIsStopping = False 
                             waitingForNewFrames = False
                             if len(id_discovered) != numTagsToScan:
-                                sendToESP32Cam('CONTINUE') # We still have things to scan
+                                sendToESP32Cam('CONTINUE', theSocket) # We still have things to scan
                             else:
-                                sendToESP32Cam('IDLE') # Everything is scanned, yippi
+                                sendToESP32Cam('IDLE', theSocket) # Everything is scanned, yippi
                                 state = State.IDLE
             
                 # Draw on frame
@@ -198,13 +237,13 @@ while True:
                             cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 0, 0), 2)
 
         case State.IDLE:
-            print('Input a command: [Tag ID Target] [Tag ID Destination] \n')
-            userInput = input()
-            userInputs = userInput.split(' ')
-            if len(userInputs) != 2:
-                print('Wrong command. Please try again. \n')
-            else:
-                try:
+            if not waitingForNewFrames:
+                print('Input a command: [Tag ID Target] [Tag ID Destination]')
+                userInput = input()
+                userInputs = userInput.split(' ')
+                if len(userInputs) != 2:
+                    print('Wrong command. Please try again. \n')
+                else:
                     targetID = int(userInputs[0])
                     destinationID = int(userInputs[1])
                     if targetID not in id_discovered:
@@ -212,14 +251,35 @@ while True:
                     elif destinationID not in id_discovered:
                         print('Destination ID unknown. Please try again.\n')
                     else:
-                        sendToESP32Cam(f'CMD {targetID} {destinationID}')
-                except:
-                    print("Something went wrong. Please try again.\n")
+                        sendToESP32Cam(f'CMD {targetID} {destinationID}\n', theSocket)
+                        time.sleep(3)
+                        response1 = waitForDataFromESP32Cam(theSocket) # Blocking, waiting for the TRail to move and give an answer when done
+                        print(response1) # dummy response because this arduino mega is DUMB
+                        response2 = waitForDataFromESP32Cam(theSocket)
+                        print(response2)
+                        waitingForNewFrames = True
+            else: # We are waiting for new frames
+                if framesWaited == 60: #60 frames sounds fair enough
+                    framesWaited = 0
+                    waitingForNewFrames = False
+                    for detection in detections:
+                        int_corners = np.array(corners, dtype=np.int32)
+                        cv2.polylines(frame, [int_corners], True, (0, 255, 0), 2)
+                        cv2.circle(frame, (int(center[0]), int(center[1])), 5, (0, 0, 255), -1)
+                        cv2.putText(frame, f"ID: {tag_id}", 
+                            (int(center[0]) - 20, int(center[1]) - 20),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 0, 0), 2)
+                        tag_id = detection.tag_id
+                        center = detection.center
+                        if tag_id == targetID:
+                            deltaY = getYDeltaFromCenter(center)
+                            sendToESP32Cam(str(deltaY), theSocket)
+                        else:
+                            print('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
     
     cv2.imshow('TRail Fancy Software v0.0.1', frame)
     
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
 
-cap.release()
 cv2.destroyAllWindows()
