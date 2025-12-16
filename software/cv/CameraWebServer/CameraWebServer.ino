@@ -1,11 +1,21 @@
 #include "esp_camera.h"
 #include <WiFi.h>
 #include "secrets.h"
+#include <HardwareSerial.h>
 
 // ===========================
 // Select camera model in board_config.h
 // ===========================
 #include "board_config.h"
+
+// Setup communication with arduino mega 
+// through UART
+#define RXD 3
+#define TXD 1
+
+HardwareSerial CamSerial(1); // UART1
+
+#define LINE_BUFFER_LENGTH 128
 
 // ===========================
 // Enter your WiFi credentials - Credentials are in secrets.h, which is not on the repo
@@ -19,12 +29,13 @@ void setupLedFlash();
 // Setup the server part that will receive information
 const int serverPort(50); // port 50 sounds nice
 WiFiServer theServer(serverPort);
-
+WiFiClient theClient;
+bool clientConnected = false;
 
 void setup() {
   Serial.begin(115200);
-  Serial.setDebugOutput(true);
-  Serial.println();
+  //Serial.setDebugOutput(true);
+  //Serial.println();
 
   camera_config_t config;
   config.ledc_channel = LEDC_CHANNEL_0;
@@ -82,7 +93,7 @@ void setup() {
   // camera init
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
-    Serial.printf("Camera init failed with error 0x%x", err);
+    //Serial.printf("Camera init failed with error 0x%x", err);
     return;
   }
 
@@ -115,13 +126,13 @@ void setup() {
   WiFi.begin(ssid, password);
   WiFi.setSleep(false);
 
-  Serial.print("WiFi connecting");
+  //Serial.print("WiFi connecting");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
-    Serial.print(".");
+    //Serial.print(".");
   }
-  Serial.println("");
-  Serial.println("WiFi connected");
+  //Serial.println("");
+  //Serial.println("WiFi connected");
 
   startCameraServer();
 
@@ -135,21 +146,51 @@ void setup() {
 
   // Server thing
   theServer.begin();
+  Serial.println("TCP Server started on port 50");
+
+  // Initialize UART communication with Arduino Mega
+  CamSerial.begin(115200, SERIAL_8N1, RXD, TXD); // RX=3, TX=1
+  Serial.println("UART initialized for Arduino communication");
 }
 
 void loop() {
-  // The camera part is done by another part of the code. Here, it's only the response from the computer
-  delay(1000);
-
-  WiFiClient theClient = theServer.available();
-
-  if(theClient) {
-    while(theClient.connected()) {
-      if(theClient.available()) {
-        String receivedData = theClient.readString();
-        Serial.println(receivedData); // Let's see if we get any data
-      }
+  // Check for new TCP client connections
+  if (!clientConnected) {
+    theClient = theServer.available();
+    if (theClient) {
+      clientConnected = true;
+      Serial.println("New client connected");
     }
   }
   
+  // If a client is connected
+  if (clientConnected && theClient.connected()) {
+    // Check for data from TCP client (Python script)
+    if (theClient.available()) {
+      String receivedData = theClient.readStringUntil('\n');
+      receivedData.trim();
+      if (receivedData.length() > 0) {
+        Serial.println("From Python: " + receivedData);
+        // Forward to Arduino via UART
+        CamSerial.println(receivedData);
+      }
+    }
+    
+    // Check for data from Arduino via UART
+    if (CamSerial.available()) {
+      String arduinoData = CamSerial.readStringUntil('\n');
+      arduinoData.trim();
+      if (arduinoData.length() > 0) {
+        Serial.println("From Arduino: " + arduinoData);
+        // Forward to Python via TCP
+        theClient.println(arduinoData);
+      }
+    }
+  } else if (clientConnected && !theClient.connected()) {
+    // Client disconnected
+    clientConnected = false;
+    Serial.println("Client disconnected");
+  }
+  
+  delay(1000); // Small delay to prevent watchdog timer issues
 }
