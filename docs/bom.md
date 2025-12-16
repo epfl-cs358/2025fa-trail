@@ -9,15 +9,18 @@ In order to build the terminal, some material is needed
 
 |Name|Price|Quantity|Total|
 |-----|-----|------|---|
-|[Rallonge cable usb](https://www.conrad.ch/fr/p/renkforce-cable-usb-usb-2-0-usb-a-male-usb-a-femelle-5-00-m-noir-actif-avec-amplification-du-signal-rf-4535052-2267526.html)|12.95|1|12.95|
-|Switches|2.55|2|5.10|
 |ESP32-CAM|4|1|4|
 |FTDI USB-to-serial|2|1|2|
-|[LENS-M12-230325-12](https://www.mouser.ch/ProductDetail/EDATEC/ED-LENS-M12-230325-12?qs=7%2F6SraaimPQfypw7TcffZQ%3D%3D)|11.52|1|11.52|
-|17HS4401 + A4988|15|2|30|
-|Steppers  28BYJ-48 + ULN2003|2|6|12|
-|USB isolator||1||
-|Servo tester||1||
-|[Buck converter](https://www.bastelgarage.ch/lm2596-switching-regulator-dc-dc-step-down-buck-converter?search=LM2596)|4|2|8|
+|Servo motor DMS15|5|1|5|
+|Servo tester|15|1|15|
+|USB mini cable|4|1|4|
+|12V power supply + adaptor|12|1|12|
 |Arduino Mega|14|1|14|
-|Servo|5|1|5|
+|CNC shield|8.90|1|8.90|
+|17HS4401 + A4988 Stepper|15|2|30|
+|Stepper motor cables|2|2|4|
+|USB isolator|15|1|15|
+|Arduino cable|2|1|2|
+|Buck converter|13.90|2|27.80|
+|Micro switch|1.5|4|6|
+|Steppers 28BYJ-48 + ULN2003|2|6|12|
