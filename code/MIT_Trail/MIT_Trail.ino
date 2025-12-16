@@ -10,11 +10,13 @@ const int stepsPerRevolution = 2048;
 
 //-----Actuators-----
 Servo clawServo;
-const int servoPin = 6;
+const int servoPin = 3;
 
-AccelStepper Rail(SmallMotorInterfaceType, 8, 10, 9, 11);
-AccelStepper Sliding(SmallMotorInterfaceType, 2, 4, 3, 5);
-AccelStepper Lifting(AccelStepper::DRIVER, 12, 13);
+AccelStepper Rail(MotorInterfaceType, 31, 35 , 33, 37);
+AccelStepper Sliding(MotorInterfaceType, 23, 25, 27, 29);
+AccelStepper Lifting(1, 2, 5);
+#define ENABLE_PIN 8
+#define L_S 10
 
 
 
@@ -62,12 +64,12 @@ States state = Start;
 const int angle_open_claw = 90;
 const int angle_closed_claw = 0;
 
-const int RailSpeed = 15;
+const int RailAcceleration = 15;
 const int MaxRailSpeed = 15;
-const int SlidingSpeed = 15;
+const int SlidingAcceleration = 15;
 const int MaxSlidingSpeed = 15;
-const int LiftingSpeed = 15;
-const int MaxLiftingSpeed = 15;
+const int LiftingAcceleration = 200;
+const int MaxLiftingSpeed = 100;
 
 const int SlideMaxSteps = 1000; //TODO CHANGE MESURE THE ACTUAL NUMBER OF MAXSTEP IRL
 const int SlideSwitchSideStep = 350; //TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM SWITCH SIDE
@@ -75,7 +77,7 @@ const int SlideNonSwitchSideStep = 750;//TODO CHANGE MESURE THE ACTUAL NUMBER OF
 const int SlideCenterSteps = SlideMaxSteps / 2;
 
 bool containerDetected = false;   // used by lift_down and grab (and drop?)
-const long MaxDownSteps = 800; // TODO measure the lift height it can go down
+const long MaxDownSteps = 2600; // Done
 
 
 int nb_containers = 0;
@@ -138,6 +140,9 @@ void setup() {
   pinMode(switchLiftPin, INPUT);
 
 
+  pinMode(L_S, INPUT_PULLUP);
+  pinMode(ENABLE_PIN, OUTPUT);
+
   clawServo.attach(servoPin);
   clawServo.write(angle_open_claw);
 
@@ -154,9 +159,9 @@ void setup() {
  */
 
   //Stepper's speeds
-  Rail.setSpeed(RailSpeed);
-  Sliding.setSpeed(SlidingSpeed);
-  Lifting.setSpeed(LiftingSpeed);
+  Rail.setAcceleration(RailAcceleration);
+  Sliding.setAcceleration(SlidingAcceleration);
+  Lifting.setAcceleration(LiftingAcceleration);
 }
 
 
@@ -231,7 +236,7 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
     Lifting.setSpeed(LiftingSpeed);
 
     while (digitalRead(switchClawPin) == LOW ) {
-      Lifting.runSpeed();
+      Lifting.run();
       if (labs(Lifting.currentPosition() - startPos) >= MaxDownSteps){
         containerDetected = false;
         Lifting.stop();
@@ -314,11 +319,9 @@ void initTags() {
 
 
 void do_calibration(){
-  Sliding.setAcceleration(0);
-  Sliding.setSpeed(-SlidingSpeed);// choose direction +/-
 
   while (digitalRead(switchSlidePin) == LOW) {
-    Sliding.runSpeed();
+    Sliding.run();
     check_serial_for_alert();
     if (emergencyStop) return;
   }
@@ -349,7 +352,7 @@ void calibration_for_tags(){
   bool done = false;
 
   Rail.setAcceleration(0);         // runSpeed is easier for constant scan
-  Rail.setSpeed(+RailSpeed); 
+  Rail.setSpeed(+100); 
 
   while (!done) {
     check_serial_for_alert();
@@ -376,7 +379,7 @@ void calibration_for_tags(){
         moving = true;
         scanning = false;
 
-        Rail.setSpeed(+RailSpeed);
+        Rail.setSpeed(+100);
         Serial.println("Continue moving");
         continue;
       }
