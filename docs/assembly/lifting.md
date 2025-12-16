@@ -25,7 +25,12 @@ nav_order: 2
 
 ### DXF Models
 
-TDB
+- [2 Top Plate](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/dxf/Top%20plate.dxf)
+- [Bottom Plate](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/dxf/Bottom%20plate.dxf)
+- [Switch Plate](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/dxf/Switch%20plate.dxf)
+- [Arm](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/dxf/Arm.dxf)
+- [Top Arm](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/dxf/Top%20Arm.dxf)
+
 
 ## 2. Assembly
 ### Top Assembly
