@@ -59,5 +59,5 @@ For the switch wheel, some insert will be done on theses two holes
 
 Once assembled and screwd, the final result should look like that
 
-<img  width="696" height="615" alt="Lifting Bottom" src="/2025fa-trail/assets/lifting/Switch2.png" />
+<img  width="522" height="461" alt="Lifting Bottom" src="/2025fa-trail/assets/lifting/Switch2.png" />
 
