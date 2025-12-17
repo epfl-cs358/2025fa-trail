@@ -8,6 +8,8 @@ nav_order: 1
 
 TRail is an automated, rail-mounted container terminal designed to transfer shipping containers between trains. Operating at a miniature scale, it simulates a real-world logistics hub with precise robotic automation.
 
+<img  width="816" height="612" alt="TRail Picture" src="/2025fa-trail/assets/20251217_114931.jpg" />
+
 ## How It Works
 
 The system integrates several components for autonomous container relocation:
