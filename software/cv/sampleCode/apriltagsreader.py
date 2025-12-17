@@ -52,9 +52,9 @@ def getSide(pos):
     delta = pos[0] - (width / 2)
     side = ''
     if delta < 0:
-        side = 'S'
+        side = 'S' #Switch side
     else:
-        side = 'N'
+        side = 'N' #Non-Switch
 
     return side
 
@@ -143,10 +143,10 @@ tagsInProcess = []
 numTagsToScan = 0
 FINAL_ID = 5 # tag_id for the final id
 inMovement = False
+targetID = 32 # i just need to keep this value in a brighter scope
 
 print("Camera opened successfully. Press 'q' to quit.")
 state = State.START
-sendToESP32Cam('CONNECTED', theSocket)
 
 frame_count = 0
 while True:
@@ -173,6 +173,7 @@ while True:
             print('And how many carts?')
             numCarts = input()
             print('Thanks! Calibrating the TRail...\n')
+            sendToESP32Cam('CONNECTED', theSocket)
             numTagsToScan = int(numContainers) + int(numCarts) + 2 # one for the start tag, one for the finish tag
             response = waitForDataFromESP32Cam(theSocket)
             print(response)
@@ -200,7 +201,7 @@ while True:
                         #print("stop the terminal!!")
                         # SEND STOP COMMAND
                     
-                    if framesWaited == 60: # We waited enough
+                    if framesWaited == 30: # We waited enough
                         # We waited enough, set back to default values
                         framesWaited = 0
 
@@ -210,7 +211,7 @@ while True:
                         # Compute values to send
                         side = getSide(detection.center)
                         deltaY = getYDeltaFromCenter(detection.center)
-                        stringToSend = f"TAG {tag_id} {side} {deltaY}"
+                        stringToSend = f"{tag_id} {side} {deltaY}"
 
                         # Add id to discovered
                         id_discovered.append(tag_id)
@@ -251,7 +252,7 @@ while True:
                     elif destinationID not in id_discovered:
                         print('Destination ID unknown. Please try again.\n')
                     else:
-                        sendToESP32Cam(f'CMD {targetID} {destinationID}\n', theSocket)
+                        sendToESP32Cam(f'{targetID} {destinationID}\n', theSocket)
                         time.sleep(3)
                         response1 = waitForDataFromESP32Cam(theSocket) # Blocking, waiting for the TRail to move and give an answer when done
                         print(response1) # dummy response because this arduino mega is DUMB
@@ -259,7 +260,7 @@ while True:
                         print(response2)
                         waitingForNewFrames = True
             else: # We are waiting for new frames
-                if framesWaited == 60: #60 frames sounds fair enough
+                if framesWaited == 30: #3 frames sounds fair enough
                     framesWaited = 0
                     waitingForNewFrames = False
                     for detection in detections:
