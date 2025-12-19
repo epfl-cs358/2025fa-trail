@@ -23,7 +23,7 @@ nav_order: 2
 
 ## 2. Assembly
 
-Once assembled on the structure, it should look to something similar to the testing device
+Once assembled on the structure, it should look like something similar to the testing device
 
 <img  width="800" height="600" alt="Motor Rail" src="/2025fa-trail/assets/rail/Rails.jpg" />
 <img  width="480" height="640" alt="Motor Rail" src="/2025fa-trail/assets/rail/Wheel.jpg" />

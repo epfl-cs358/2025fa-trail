@@ -22,7 +22,7 @@ The system integrates several components for autonomous container relocation:
 
 ## Purpose
 
-TRail serves as a functional model of modern intermodal logistics, demonstrating automated transfer in a compact, controlled environment. It showcases the integration of robotics, machine vision, and real-time control systems.
+TRail serves as a functional model of modern intermodal logistics, demonstrating automated transfer in a compact, controlled environment. It shows the integration of robotics, machine vision, and real-time control systems.
 
 ## Files
 

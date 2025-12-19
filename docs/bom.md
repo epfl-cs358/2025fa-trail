@@ -5,7 +5,7 @@ nav_order: 2
 ---
 
 # Bill of Materials (BoM)
-In order to build the terminal, some material is needed 
+To build the terminal, some material is needed 
 
 |Name|Price|Quantity|Total|
 |-----|-----|------|---|

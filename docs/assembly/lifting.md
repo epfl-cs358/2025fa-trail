@@ -35,29 +35,29 @@ nav_order: 2
 ## 2. Assembly
 ### Top Assembly
 
-Once everything is printed, the top part can be assembled as shown bellow:
+Once everything is printed, the top part can be assembled as shown below:
 
 <video width="854" height="480" controls>
   <source src="/2025fa-trail/assets/lifting/lifting_top.mp4" type="video/mp4">
 </video>
 
-Once the strings are added, the final result should look something like that
+Once the strings are added, the result should look something like that
 
 <img  width="640" height="480" alt="Lifting Top" src="/2025fa-trail/assets/lifting/lifting_top.jpg" />
 
 ### Bottom Assembly
 
-The bottom parts is more simple to assemble, it should look like this
+The bottom part is more simple to assemble, it should look like this
 
 <img  width="960" height="540" alt="Lifting Bottom" src="/2025fa-trail/assets/lifting/lifting_bottom.png" />
 
 ### Switch
 
-For the switch wheel, some insert will be done on theses two holes
+For the switch wheel, some insert will be done on these two holes
 
 <img  width="571" height="478" alt="Lifting Bottom" src="/2025fa-trail/assets/lifting/Switch1.png" />
 
-Once assembled and screwd, the final result should look like that
+Once assembled and screwed, the result should look like that
 
 <img  width="522" height="461" alt="Lifting Bottom" src="/2025fa-trail/assets/lifting/Switch2.png" />
 

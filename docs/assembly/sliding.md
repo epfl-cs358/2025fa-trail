@@ -81,6 +81,6 @@ Finally, use the remaining 4-6 M4 screws to attach the carts to the lifting plat
 
 ### Rails
 
-Holes have to be drilled into the bars to put screws and not disturb the wheels when passing over
+Holes must be drilled into the bars to put screws and not disturb the wheels when passing over
 <img  width="302" height="403" alt="Rails" src="/2025fa-trail/assets/sliding/Rails.jpg" />
 <img  width="302" height="403" alt="Rails" src="/2025fa-trail/assets/sliding/Rails2.jpg" />

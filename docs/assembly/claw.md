@@ -20,6 +20,6 @@ nav_order: 2
 
 ## 2. Assembly
 
-While most of the parts would be printed using petg, it is highly recommanded to use a metal for the claw rail instead of wood.
+While most of the parts would be printed using petg, it is highly recommended to use a metal for the claw rail instead of wood.
 
 For more information regarding the building of the claw see [Issue 18](https://github.com/epfl-cs358/2025fa-trail/issues/18) and [Issue 24](https://github.com/epfl-cs358/2025fa-trail/issues/24)

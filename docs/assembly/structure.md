@@ -18,10 +18,9 @@ nav_order: 1
 ### STL Models
 
 - [Esp32CAM case](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/stl/esp32cam%20case.stl)
-
 - [Cable Management](https://www.thingiverse.com/thing:11978)
 
 ## 2. Assembly
 
 For more info regarding the structure see [Issue 17](https://github.com/epfl-cs358/2025fa-trail/issues/17).
-Cable managment is discussed on [Issue 16](https://github.com/epfl-cs358/2025fa-trail/issues/16)
+Cable management is discussed on [Issue 16](https://github.com/epfl-cs358/2025fa-trail/issues/16)

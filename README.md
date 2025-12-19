@@ -3,7 +3,7 @@ TRail is an automated, rail-mounted container terminal designed to transfer ship
 
 <img  width="816" height="612" alt="TRail Picture" src="/docs/assets/20251217_114931.jpg" />
 
-Information about the project and some guide for the build is available in this [Documentation Webiste](https://epfl-cs358.github.io/2025fa-trail/).
+Information about the Trail project and with some guides for the build are available in this [Documentation Website](https://epfl-cs358.github.io/2025fa-trail/).
 
 Have fun :3
 
