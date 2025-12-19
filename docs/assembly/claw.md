@@ -15,8 +15,8 @@ nav_order: 2
 - [2 Claws](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/cad/Claw/Claw.step)
 - [2 Sliders](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/cad/Claw/Slider.step)
 - [1 Claw Rail](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/cad/Claw/Claw%20Rail.step)
-- [4 Rotation Rod](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/cad/Claw/Roation%20Rod.step)
-- [1 Rotation Transmitter](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/Claw/cad/RotationTransmitter.step)
+- [4 Rotation Rod](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/cad/Claw/Rotation%20Rod.step)
+- [1 Rotation Transmitter](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/cad/Claw/RotationTransmitter.step)
 
 ## 2. Assembly
 

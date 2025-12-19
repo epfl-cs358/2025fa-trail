@@ -28,6 +28,6 @@ TRail serves as a functional model of modern intermodal logistics, demonstrating
 
 |Name|Location|
 |-----|-----|
-|Proposal|[/docs/assets/MIT_Project_Proposal.pdf](/2025fa-trail/assets/assets/MIT_Project_Proposal.pdf)|
+|Proposal|[/docs/assets/MIT_Project_Proposal.pdf](/2025fa-trail/assets/MIT_Project_Proposal.pdf)|
 |Project cad|[/hardware/cad/Trail.step](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/cad/Trail.step)|
 |Electrical Chart|[/docs/assets/Electrical_Chart.pdf](/2025fa-trail/assets/Electrical_Chart.pdf)|
