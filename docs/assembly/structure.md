@@ -19,6 +19,7 @@ nav_order: 1
 
 - [Esp32CAM case](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/stl/esp32cam%20case.stl)
 - [Cable Management](https://www.thingiverse.com/thing:11978)
+- [Dxf Assembly](https://github.com/epfl-cs358/2025fa-trail/blob/main/hardware/cad/Dxf_assembly.step)
 
 ## 2. Assembly
 
