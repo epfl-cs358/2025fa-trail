@@ -12,7 +12,7 @@ const int stepsPerRevolution = 2048;
 Servo clawServo;
 const int servoPin = 3;
 
-AccelStepper Rail(MotorInterfaceType, 31, 35 , 33, 37);
+AccelStepper Rail(MotorInterfaceType, 31, 35, 33, 37);
 AccelStepper Sliding(MotorInterfaceType, 23, 25, 27, 29);
 AccelStepper Lifting(1, 2, 5);
 #define ENABLE_PIN 8
@@ -33,20 +33,20 @@ enum States {
   Maintenance
 };
 
-enum Claw_states{
+enum Claw_states {
   Open,
   Close
 };
 
-enum Elevation_mecanism_direction{
+enum Elevation_mecanism_direction {
   Up,
   Down
 };
 
-enum Elevation_state_up{
+enum Elevation_state_up {
   ToBeMoved,
   ToTheTop,
-  None //For down direction
+  None  //For down direction
 };
 
 
@@ -65,22 +65,22 @@ States state = Start;
 const int angle_open_claw = 20;
 const int angle_closed_claw = 0;
 
-const int RailAcceleration = 200;//to change
-const int RailMaxSpeed = 1000;//to change
+const int RailAcceleration = 200;  //to change
+const int RailMaxSpeed = 1000;     //to change
 const int RailConstSpeed = -400;
-const int SlidingAcceleration = 400;//to change
-const int SlidingMaxSpeed = 1000;//to change
+const int SlidingAcceleration = 400;  //to change
+const int SlidingMaxSpeed = 1000;     //to change
 const int LiftingAcceleration = 200;
 const int LiftingConstSpeed = 400;
 const int LiftingMaxSpeed = 100;
 
-const int SlideSwitchSideStep = 2000; //TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM SWITCH SIDE
-const int SlideNonSwitchSideStep = 18000;//TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM NON SWITCH SIDE
+const int SlideSwitchSideStep = 2000;      //TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM SWITCH SIDE
+const int SlideNonSwitchSideStep = 18000;  //TODO CHANGE MESURE THE ACTUAL NUMBER OF STEP FROM NON SWITCH SIDE
 
 const int threshold = 100;
 
-bool containerDetected = false;   // used by lift_down and grab (and drop?)
-const long MaxDownSteps = 2600; // Done
+bool containerDetected = false;  // used by lift_down and grab (and drop?)
+const long MaxDownSteps = 2600;  // Done
 
 
 int nb_containers = 0;
@@ -90,11 +90,11 @@ bool emergencyStop;
 
 // To store all info on different tags we get
 struct TagInfo {
-  bool seen; // true if tag seen
-  int  id; // ID
-  char  side; // SwitchSide / NonSwitchSide (S/N)
-  long railPosSteps; // position absolue sur le rail
-  int  deltaY; // dernier delta reçu
+  bool seen;          // true if tag seen
+  int id;             // ID
+  char side;          // SwitchSide / NonSwitchSide (S/N)
+  long railPosSteps;  // position absolue sur le rail
+  long deltaY;        // dernier delta reçu
 };
 
 TagInfo tagsList[32];
@@ -110,15 +110,15 @@ const int Cart1 = 2;
 const int Cart2 = 3;
 const int CircuitStart = 4;
 const int CircuitEnd = 5;
-//Idle commands 
+//Idle commands
 
 int deltaContainerCart = 0;
 
 struct IdleCommand {
-  int idContainer; // container name
+  int idContainer;  // container name
   int idCargoDestination;
 };
-IdleCommand command = {0, 0};
+IdleCommand command = { 0, 0 };
 
 
 bool targetmissing;
@@ -135,11 +135,11 @@ void setup() {
   state = Start;
 
   //pins switches
-  pinMode(switchClawPin, INPUT); //TODO set up pull down resistors
+  pinMode(switchClawPin, INPUT);  //TODO set up pull down resistors
   pinMode(switchSlidePin, INPUT);
   pinMode(switchLiftPin, INPUT);
 
-  pinMode(switchClawPin, INPUT_PULLUP); //TODO set up pull down resistors
+  pinMode(switchClawPin, INPUT_PULLUP);  //TODO set up pull down resistors
   pinMode(switchSlidePin, INPUT_PULLUP);
   pinMode(switchLiftPin, INPUT_PULLUP);
 
@@ -162,7 +162,7 @@ void setup() {
 
 
 
-/*   //pins steppers //TODO check if we need more for setup
+  /*   //pins steppers //TODO check if we need more for setup
   pinMode(stepPinLift, OUTPUT);
   pinMode(dirPinLift, OUTPUT);
   pinMode(enablePinLift, OUTPUT);
@@ -197,18 +197,18 @@ void interrupt_problem() {
 
 // ================== GET UPDATED DELTA ESP32 =====================
 
-int getDeltaFromESP32(){
+long getDeltaFromESP32() {
   Serial1.print("Check pls");
   delay(1000);
   String reply = Serial1.readStringUntil("\n");
   reply.trim();
-  int delta_check;
-  int parsed = sscanf(reply.c_str(), "%d", &delta_check);
+  long delta_check;
+  int parsed = sscanf(reply.c_str(), "%ld", &delta_check);
   if (parsed != 1) {
-      Serial.print("Invalid format (need 1 int): ");
-      Serial.println(reply);
-      return 0;
-  }else{
+    Serial.print("Invalid format (need 1 int): ");
+    Serial.println(reply);
+    return 0;
+  } else {
     return delta_check;
   }
 }
@@ -217,59 +217,57 @@ int getDeltaFromESP32(){
 
 long mmToStepsRail(float mm) {
   // TODO: measure later (steps per mm on rail)
-  const float STEPS_PER_MM_RAIL = 10000.0f/65.0f;
-  return lround(mm * STEPS_PER_MM_RAIL);
+  const float STEPS_PER_MM_RAIL = 10000.0f / 65.0f;
+  return lroundf(mm * STEPS_PER_MM_RAIL);
 }
 
 long mmToStepsSlide(float mm) {
   // TODO: measure later (steps per mm on rail)
   const float STEPS_PER_MM_SLIDE = 100.0f;
-  return lround(mm * STEPS_PER_MM_SLIDE);
+  return lroundf(mm * STEPS_PER_MM_SLIDE);
 }
 
 
 // ================== MOVEMENT ==================
 
 
-void close_open_claw(Claw_states desiredState){
+void close_open_claw(Claw_states desiredState) {
   check_serial_for_alert();
-  if(emergencyStop == true){
+  if (emergencyStop == true) {
     return;
   }
-  if(desiredState == Open){
+  if (desiredState == Open) {
     clawServo.write(20);
     delay(1000);
     Serial.println("Claw open !");
-  }
-  else if(desiredState == Close){
+  } else if (desiredState == Close) {
     clawServo.write(0);
     delay(1000);
     Serial.println("Claw closed !");
-  }
-  else{
+  } else {
     Serial.println("Error not a state");
   }
 }
 
-void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upState){ // To think about : Put position (enum) to elevate always to the same position and be able to move the claw properly
+void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upState) {  // To think about : Put position (enum) to elevate always to the same position and be able to move the claw properly
   if (direction == Down) {
     containerDetected = false;
     long startPos = Lifting.currentPosition();
     Lifting.setSpeed(400);
 
-    while (digitalRead(switchClawPin) == HIGH ) {
+    while (digitalRead(switchClawPin) == HIGH) {
       Lifting.runSpeed();
-      if (labs(Lifting.currentPosition() - startPos) >= MaxDownSteps){
+      if (labs(Lifting.currentPosition() - startPos) >= MaxDownSteps) {
         containerDetected = false;
         Lifting.stop();
         Serial.println("Claw down without anything");
         return;
       }
       check_serial_for_alert();
-        if(emergencyStop == true){
-          Lifting.stop();
-          return;
-        }
+      if (emergencyStop == true) {
+        Lifting.stop();
+        return;
+      }
     }
     containerDetected = true;
     Lifting.stop();
@@ -289,11 +287,11 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
       return;
 
     } else if (upState == ToTheTop) {
-      while ( digitalRead(switchLiftPin) == HIGH) {
-            Lifting.runSpeed();
-            check_serial_for_alert();
-            if (emergencyStop) return;
-          }
+      while (digitalRead(switchLiftPin) == HIGH) {
+        Lifting.runSpeed();
+        check_serial_for_alert();
+        if (emergencyStop) return;
+      }
 
       Lifting.stop();
       Serial.println("Claw stopped at max height");
@@ -301,15 +299,13 @@ void lift_claw(Elevation_mecanism_direction direction, Elevation_state_up upStat
   }
 }
 
-void sliding_mecanism_movement(char side){
+void sliding_mecanism_movement(char side) {
   bool test = true;
   if (side == 'S') {
     Sliding.moveTo(SlideSwitchSideStep);
-  }
-  else if (side == 'N') {
+  } else if (side == 'N') {
     Sliding.moveTo(SlideNonSwitchSideStep);
-  }
-  else{
+  } else {
     Serial.println("Va bien te faire foutre");
     state = Maintenance;
     test = false;
@@ -317,29 +313,29 @@ void sliding_mecanism_movement(char side){
   while (Sliding.distanceToGo() != 0 && test) {
     Sliding.run();
     check_serial_for_alert();
-    if (emergencyStop == true){
-        return;
-    }
-  }
-}
-
-void structure_movement_by(int delta_y){
-  Rail.moveTo(Rail.currentPosition() + delta_y);
-  while (Rail.distanceToGo() != 0) {
-    Rail.run();
-    check_serial_for_alert();
-    if(emergencyStop == true){
+    if (emergencyStop == true) {
       return;
     }
   }
 }
 
-void structure_movement_to(int dest){
+void structure_movement_by(int delta_y) {
+  Rail.moveTo(Rail.currentPosition() + delta_y);
+  while (Rail.distanceToGo() != 0) {
+    Rail.run();
+    check_serial_for_alert();
+    if (emergencyStop == true) {
+      return;
+    }
+  }
+}
+
+void structure_movement_to(int dest) {
   Rail.moveTo(dest);
   while (Rail.distanceToGo() != 0) {
     Rail.run();
     check_serial_for_alert();
-    if(emergencyStop == true){
+    if (emergencyStop == true) {
       return;
     }
   }
@@ -360,18 +356,20 @@ void initTags() {
 }
 
 
-void calibration_for_tags(){
-  Serial1.println("ready");   // tell ESPCam to start
+void calibration_for_tags() {
+  Serial1.println("ready");  // tell ESPCam to start
   initTags();
 
-  Rail.setCurrentPosition(0);     // distance counter starts here
+  Rail.setCurrentPosition(0);  // distance counter starts here
+  Serial.print("current position set to 0. Factually, current pos is :");
+  Serial.println(Rail.currentPosition());
 
-  bool moving = true;      // moving forward on the rail
-  bool scanning = false;   // stopped, waiting for tag lines
+  bool moving = true;     // moving forward on the rail
+  bool scanning = false;  // stopped, waiting for tag lines
   bool done = false;
 
   //Rail.setAcceleration(0);         // runSpeed is easier for constant scan
-  Rail.setSpeed(RailConstSpeed); 
+  Rail.setSpeed(RailConstSpeed);
 
   while (!done) {
     check_serial_for_alert();
@@ -379,13 +377,15 @@ void calibration_for_tags(){
 
     if (moving) {
       Rail.runSpeed();
+      Serial.print("Moving, current position in moving if statement");
+      Serial.println(Rail.currentPosition());
     }
 
-    while (Serial1.available()>0){
+    while (Serial1.available() > 0) {
       String line = Serial1.readStringUntil('\n');
       line.trim();
 
-      if(line.equalsIgnoreCase("stop")){
+      if (line.equalsIgnoreCase("stop")) {
         moving = false;
         scanning = true;
 
@@ -394,37 +394,44 @@ void calibration_for_tags(){
         continue;
       }
 
-      if (line.equalsIgnoreCase("continue")){
+      if (line.equalsIgnoreCase("continue")) {
         moving = true;
         scanning = false;
 
-        Rail.setSpeed(RailConstSpeed); 
+        Rail.setSpeed(RailConstSpeed);
         Serial.println("Continue moving");
         continue;
       }
 
-      if (line.equalsIgnoreCase("idle")){
+      if (line.equalsIgnoreCase("idle")) {
         moving = false;
         scanning = false;
         done = true;
 
-        Rail.setSpeed(0); 
+        Rail.setSpeed(0);
         Serial.println("Scanning done");
         continue;
       }
-      
+
 
       int id, dy;
-      char side; // (S/N)
+      char side;  // (S/N)
       int parsed = sscanf(line.c_str(), "%d %c %d", &id, &side, &dy);
 
-      if (parsed == 3 && id >= 0 && id < 32){
+      if (parsed == 3 && id >= 0 && id < 32) {
         tagsList[id].seen = true;
         tagsList[id].id = id;
-        tagsList[id].side = side; //(S/N)
+        tagsList[id].side = side;  //(S/N)
         tagsList[id].deltaY = dy;
 
         tagsList[id].railPosSteps = Rail.currentPosition() + mmToStepsRail(dy);
+        Serial.print("position to go with delta : ");
+        Serial.println(tagsList[id].railPosSteps);
+        Serial.print("current position on the rail : ");
+        Serial.println(Rail.currentPosition());
+        Serial.print("current position in terms of steps : ");
+        Serial.println(mmToStepsRail(dy));
+
         Serial.println(line);
 
         /*if (id == 5) {
@@ -444,7 +451,7 @@ void calibration_for_tags(){
 }
 
 
-void do_calibration(){
+void do_calibration() {
   Sliding.setAcceleration(400);
   Sliding.setSpeed(-2000);
   Serial.println("Start sliding calibration");
@@ -458,7 +465,7 @@ void do_calibration(){
   Serial.println("Sliding calibrated");
 
   Serial.println("Start lift calibration");
-  lift_claw(Up,ToTheTop);
+  lift_claw(Up, ToTheTop);
   if (emergencyStop) return;
 
   Lifting.stop();
@@ -470,8 +477,13 @@ void do_calibration(){
   Lifting.setCurrentPosition(0);
   Serial.println("lift calibrated");
 
+  Serial.println("Start Rail calibration");
   calibration_for_tags();
   Rail.setAcceleration(RailAcceleration);
+
+  Serial.println("END Rail calibration");
+
+  Serial.println("OPEN CLAW");
   close_open_claw(Open);
 }
 
@@ -480,7 +492,7 @@ void do_calibration(){
 // ================== IDLE STATE  ==================
 
 
-void do_idle(){
+void do_idle() {
 
   while (true) {
     while (Serial1.available() == 0) {}
@@ -499,7 +511,7 @@ void do_idle(){
     bool firstIdIsContainer = (container == YellowContainer || container == GreyContainer);
     bool secondIdIsCart = (dest == Cart1 || dest == Cart2);
 
-    if ( firstIdIsContainer && secondIdIsCart ){
+    if (firstIdIsContainer && secondIdIsCart) {
       command.idContainer = container;
       command.idCargoDestination = dest;
 
@@ -515,7 +527,6 @@ void do_idle(){
       Serial.println("  container must be 0/1, cargos must be 2/3.");
     }
   }
-  
 }
 
 
@@ -534,12 +545,12 @@ bool runUntilDone(AccelStepper &m) {
 }
 
 bool grab(char side) {
-  
-  if (emergencyStop) return false;  
+
+  if (emergencyStop) return false;
   sliding_mecanism_movement('S');
   //demander value pour check if isok
-  int delta_esp = getDeltaFromESP32();
-  if(abs(delta_esp) > threshold){
+  long delta_esp = getDeltaFromESP32();
+  if (abs(delta_esp) > threshold) {
     structure_movement_by(mmToStepsRail(delta_esp));
     Serial.println("adjustement made");
   }
@@ -554,14 +565,14 @@ bool grab(char side) {
     return false;
   }
 
-  delay(150); //To make sure its stable
+  delay(150);  //To make sure its stable
   close_open_claw(Close);
   lift_claw(Up, ToBeMoved);
   return true;
 }
 
 
-void drop(char side){
+void drop(char side) {
   if (emergencyStop) return false;
   sliding_mecanism_movement(side);
 
@@ -569,7 +580,6 @@ void drop(char side){
 
   close_open_claw(Open);
   lift_claw(Up, ToBeMoved);
-
 }
 
 // ================== MAIN LOOP ==================
@@ -580,49 +590,54 @@ void loop() {
   switchLiftState = digitalRead(switchLiftPin);
   switchSlideState = digitalRead(switchSlidePin);
   switch (state) {
-    case Start:{
-      Serial.println("State : Start");
-      while(Serial1.available() == 0) {} // wait info from esp32 (nb kart and container)
-      String reply;
-      do{
-        reply = Serial1.readStringUntil('\n');
-        reply.trim(); 
-        if (reply.length() > 0) {
-          Serial.print("From ESP32: ");
-          Serial.println(reply);
-        }
-      }while(!reply.equalsIgnoreCase("Connected"));
-      //Serial1.println("Acknoledge connection");
-      Serial.println("State will go on Calibration");
-      state = Calibration;
-      break;
-    }
+    case Start:
+      {
+        Serial.println("State : Start");
+        while (Serial1.available() == 0) {}  // wait info from esp32 (nb kart and container)
+        String reply;
+        do {
+          reply = Serial1.readStringUntil('\n');
+          reply.trim();
+          if (reply.length() > 0) {
+            Serial.print("From ESP32: ");
+            Serial.println(reply);
+          }
+        } while (!reply.equalsIgnoreCase("Connected"));
+        //Serial1.println("Acknoledge connection");
+        Serial.println("State will go on Calibration");
+        state = Calibration;
+        break;
+      }
 
-    case Calibration:{
-      Serial.println("State : Calibration");
-      do_calibration();
-      state = Idle;
-      break;
-    }
+    case Calibration:
+      {
+        Serial.println("State : Calibration");
+        do_calibration();
+        state = Idle;
+        break;
+      }
 
-    case Idle:{
-      Serial.println("State : Idle");
-      do_idle();
-      state = TravelToPosition;
-      break;
-    }
+    case Idle:
+      {
+        Serial.println("State : Idle");
+        do_idle();
+        state = TravelToPosition;
+        break;
+      }
 
-    case TravelToPosition:{
-      Serial.println("State : TravelToPosition");
-      int pos = tagsList[command.idContainer].railPosSteps;
-      //pos = 
-      Serial.println(pos);
-      structure_movement_to(pos);
-      state = Grab;
-      break;
-    }
+    case TravelToPosition:
+      {
+        Serial.println("State : TravelToPosition");
+        long position_custom = tagsList[command.idContainer].railPosSteps;
+        //pos =
+        Serial.println(position_custom);
+        structure_movement_to(position_custom);
+        state = Grab;
+        break;
+      }
 
-    case Grab: {
+    case Grab:
+      {
         Serial.println("State : Grab");
         char side = tagsList[command.idContainer].side;
         Serial.print("side : ");
@@ -631,30 +646,32 @@ void loop() {
         state = ok ? TravelToDestination : Idle;
         break;
       }
-    
-    case TravelToDestination:{
-      Serial.println("State : TravelToDestination");
-      int targetTag = command.idCargoDestination;
-      int dest = tagsList[targetTag].deltaY;
 
-      structure_movement_to(dest + deltaContainerCart);
-      
-      state = Drop;
-      break;
-    }
+    case TravelToDestination:
+      {
+        Serial.println("State : TravelToDestination");
+        int targetTag = command.idCargoDestination;
+        long dest = tagsList[targetTag].railPosSteps;
 
-    case Drop:{
-      Serial.println("State : Drop");
-      char side = tagsList[command.idCargoDestination].side;
-      drop(side);
-      state = Idle;
-      break;
-    }
+        structure_movement_to(dest);
+        Serial.println(dest);
+        state = Drop;
+        break;
+      }
 
-    case Maintenance:{
-      Serial.println("State : Maintenance");
-      break;
-    }
+    case Drop:
+      {
+        Serial.println("State : Drop");
+        char side = tagsList[command.idCargoDestination].side;
+        drop(side);
+        state = Idle;
+        break;
+      }
+
+    case Maintenance:
+      {
+        Serial.println("State : Maintenance");
+        break;
+      }
   }
-
 }
